@@ -6,7 +6,7 @@ import { Users, BookUser, RefreshCw, Heart } from '@lucide/vue'
 
 <template>
   <div style="padding: 24px; background: #f1f5f9; min-height: 100vh; display: flex; flex-direction: column; gap: 16px;">
-    <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
       <StatCard :icon="Users" label="Simpatizantes" value="0" color="blue" />
       <StatCard :icon="BookUser" label="Total registrados" value="0" color="orange" />
       <StatCard :icon="RefreshCw" label="Convertidos" value="0" color="orange" />
@@ -16,4 +16,8 @@ import { Users, BookUser, RefreshCw, Heart } from '@lucide/vue'
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+* {
+  font-family: 'Source Sans 3', sans-serif;
+}
+</style>
