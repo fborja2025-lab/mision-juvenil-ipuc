@@ -1,7 +1,7 @@
 <script setup>
 import {
   Home, CheckSquare, CalendarDays, Users, BookOpen, TrendingUp, User,
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import logo from '../assets/logo.png'
 
 const enlaces = [
