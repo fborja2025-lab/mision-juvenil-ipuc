@@ -1,9 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import '@fontsource/source-sans-3'
 import App from './App.vue'
 import router from './router'
-
 import '@fontsource-variable/source-sans-3'
 import './assets/main.css' 
 

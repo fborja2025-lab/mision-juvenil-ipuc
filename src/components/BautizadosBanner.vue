@@ -1,72 +1,85 @@
-<template>
-  <div class="banner">
-    <div class="banner-left">
-      <div class="banner-icon">
-        <Droplets :size="32" color="white" />
-      </div>
-      <div>
-        <p class="banner-label">Bautizados</p>
-        <p class="banner-sublabel">Toca para ver →</p>
-      </div>
-    </div>
-    <p class="banner-value">{{ value }}</p>
-  </div>
-</template>
-
 <script setup>
+import { RouterLink } from 'vue-router'
 import { Droplets } from '@lucide/vue'
 
 defineProps({
-  value: {
-    type: [String, Number],
-    default: 0
-  }
+  valor: { type: Number, default: 0 },
+  to: { type: String, default: '' },
 })
 </script>
+
+<template>
+  <component :is="to ? RouterLink : 'div'" :to="to || undefined" class="banner">
+    <span class="icono">
+      <Droplets :size="44" :stroke-width="1.6" aria-hidden="true" />
+    </span>
+
+    <span class="texto">
+      <span class="titulo">Bautizados</span>
+      <span class="sub">Toca para ver →</span>
+    </span>
+
+    <span class="numero">{{ valor }}</span>
+  </component>
+</template>
 
 <style scoped>
 .banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  background: linear-gradient(135deg, #1e3a5f, #2563eb);
-  border-radius: 12px;
-  padding: 24px;
-  color: white;
-  width: 100%;
+  gap: 28px;
+  min-height: 96px;
+  box-sizing: border-box;
+  padding: 16px 40px;
+  background: #123f88;
+  border-radius: 20px;
+  color: #fff;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+a.banner:hover {
+  background: #0f3774;
 }
 
-.banner-left {
+.icono {
   display: flex;
-  align-items: center;
-  gap: 16px;
 }
-
-.banner-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: 2px solid rgba(255,255,255,0.3);
+.texto {
+  flex: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
 }
-
-.banner-label {
-  font-size: 1.2rem;
+.titulo {
+  font-size: 24px;
   font-weight: 700;
-  margin: 0;
+}
+.sub {
+  font-size: 15px;
+}
+.numero {
+  font-size: 38px;
+  font-weight: 700;
 }
 
-.banner-sublabel {
-  font-size: 0.75rem;
-  color: rgba(255,255,255,0.6);
-  margin: 0;
-}
-
-.banner-value {
-  font-size: 2.5rem;
-  font-weight: bold;
-  margin: 0;
+@media (max-width: 768px) {
+  .banner {
+    gap: 14px;
+    min-height: 84px;
+    padding: 14px 18px;
+  }
+  .icono :deep(svg) {
+    width: 36px;
+    height: 36px;
+  }
+  .titulo {
+    font-size: 20px;
+  }
+  .sub {
+    font-size: 13px;
+  }
+  .numero {
+    font-size: 32px;
+  }
 }
 </style>

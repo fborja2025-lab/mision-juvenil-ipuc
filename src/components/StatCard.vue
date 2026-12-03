@@ -1,69 +1,129 @@
-<template>
-  <div class="stat-card">
-    <div class="stat-icon" :class="color">
-      <component :is="icon" :size="24" color="white" />
-    </div>
-    <div class="stat-info">
-      <p class="stat-label">{{ label }}</p>
-      <p class="stat-sublabel">Toca para ver →</p>
-    </div>
-    <p class="stat-value">{{ value }}</p>
-    <span class="stat-arrow">→</span>
-  </div>
-</template>
-
 <script setup>
+import { RouterLink } from 'vue-router'
+import { ArrowRight } from '@lucide/vue'
+
 defineProps({
-  icon: Object,
-  label: String,
-  value: [String, Number],
-  color: {
-    type: String,
-    default: 'blue'
-  }
+  titulo: { type: String, required: true },
+  valor: { type: Number, default: 0 },
+  icono: { type: [Object, Function], required: true },
+  color: { type: String, default: '#1d4e9d' },
+  to: { type: String, default: '' },
 })
 </script>
 
+<template>
+  <component
+    :is="to ? RouterLink : 'div'"
+    :to="to || undefined"
+    class="tarjeta"
+    :style="{ '--color': color }"
+  >
+    <span class="icono">
+      <component :is="icono" :size="30" :stroke-width="2" aria-hidden="true" />
+    </span>
+
+    <span class="texto">
+      <span class="titulo">{{ titulo }}</span>
+      <span class="sub">Toca para ver →</span>
+    </span>
+
+    <span class="numero">{{ valor }}</span>
+
+    <span class="flecha" aria-hidden="true">
+      <ArrowRight :size="20" />
+    </span>
+  </component>
+</template>
+
 <style scoped>
-.stat-card {
+.tarjeta {
   display: flex;
   align-items: center;
-  gap: 14px;
-  background: white;
-  border-radius: 12px;
-  padding: 16px;
-  flex: 1;
-  min-width: 260px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  gap: 20px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 16px 20px 16px 14px;
+  background: #fff;
+  border: 1px solid #e3ebf8;
+  border-left: 6px solid var(--color);
+  border-radius: 20px;
+  box-shadow: 0 8px 22px rgba(29, 78, 157, 0.1);
+  color: #0b2f6b;
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s;
 }
-.stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+a.tarjeta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(29, 78, 157, 0.16);
+}
+
+.icono {
+  width: 64px;
+  height: 64px;
   flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color);
+  color: #fff;
 }
-.blue { background: #1e3a5f; }
-.orange { background: #f97316; }
-.stat-info { flex: 1; }
-.stat-label {
+
+.texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.titulo {
+  font-size: 20px;
   font-weight: 700;
-  font-size: 1rem;
-  color: #1e3a5f;
-  margin: 0;
 }
-.stat-sublabel {
-  font-size: 0.75rem;
-  color: #aaa;
-  margin: 0;
+.sub {
+  font-size: 14px;
+  color: #4f648c;
 }
-.stat-value {
-  font-size: 1.5rem;
-  font-weight: bold;
-  color: #1e3a5f;
-  margin: 0;
+
+.numero {
+  font-size: 34px;
+  font-weight: 700;
 }
-.stat-arrow { color: #ccc; font-size: 1.2rem; }
+
+.flecha {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eaf2ff;
+  color: #1d4e9d;
+}
+
+@media (max-width: 768px) {
+  .tarjeta {
+    gap: 12px;
+    padding: 12px 12px 12px 8px;
+  }
+  .icono {
+    width: 44px;
+    height: 44px;
+  }
+  .icono :deep(svg) {
+    width: 22px;
+    height: 22px;
+  }
+  .titulo {
+    font-size: 16px;
+  }
+  .sub {
+    font-size: 13px;
+  }
+  .numero {
+    font-size: 28px;
+  }
+  .flecha {
+    display: none;
+  }
+}
 </style>

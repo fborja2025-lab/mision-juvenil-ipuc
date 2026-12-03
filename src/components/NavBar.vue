@@ -59,7 +59,7 @@ const enlaces = [
   gap: 12px;
 }
 .logo img {
-  height: 60px;
+  height: 72px;
   width: auto;
   display: block;
 }
