@@ -24,7 +24,6 @@ defineProps({
 
     <span class="texto">
       <span class="titulo">{{ titulo }}</span>
-      <span class="sub">Toca para ver →</span>
     </span>
 
     <span class="numero">{{ valor }}</span>

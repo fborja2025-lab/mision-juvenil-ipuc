@@ -16,7 +16,6 @@ defineProps({
 
     <span class="texto">
       <span class="titulo">Bautizados</span>
-      <span class="sub">Toca para ver →</span>
     </span>
 
     <span class="numero">{{ valor }}</span>
