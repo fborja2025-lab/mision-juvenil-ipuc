@@ -1,0 +1,14 @@
+:root {
+  font-family: 'Source Sans 3 Variable', sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #fff;
+  color: #0b2f6b;
+}
+
+/* Los botones y campos no heredan la letra solos */
+button, input, select, textarea {
+  font-family: inherit;
+}
