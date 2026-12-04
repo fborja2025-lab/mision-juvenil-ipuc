@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { supabase } from '../services/supabase'
 import logo from '../assets/logo.png'
+import { BookOpen } from '@lucide/vue'
 
 const router = useRouter()
 const email = ref('')
@@ -119,13 +120,11 @@ async function olvide() {
 
     <aside class="lado">
       <div class="texto">
-        <p class="etiqueta">NUESTRO PROPÓSITO</p>
         <blockquote>
-          <span class="comilla">“</span>Heme aquí, yo iré<span class="comilla">”</span>
+          <span class="comilla">“</span>Heme aquí,<br />yo iré<span class="comilla">”</span>
         </blockquote>
         <span class="subrayado" aria-hidden="true"></span>
-        <p class="cita"><BookOpen :size="18" aria-hidden="true" /> Isaías 6:8</p>
-        <p class="lema">Jóvenes ganando jóvenes — IPUC</p>
+        <p class="cita"><BookOpen :size="16" aria-hidden="true" /> Isaías 6:8</p>
       </div>
     </aside>
   </main>
@@ -254,64 +253,55 @@ button:focus-visible,
 .lado {
   position: relative;
   display: flex;
-  align-items: center;
-  padding: 40px 48px 40px 12%;
+  align-items: flex-end;
+  padding: 40px 40px 44px 14%;
   margin-left: -6%;
   clip-path: polygon(10% 0, 100% 0, 100% 100%, 0 100%);
   color: #fff;
   background-color: #123f88;
-  /* Si agregas public/login-fondo.jpg se ve la foto; si no, queda el degradado */
   background-image:
-    linear-gradient(rgba(12, 61, 146, 0.8), rgba(5, 41, 99, 0.9)),
+    linear-gradient(to top, rgba(8, 28, 70, .7), rgba(8, 28, 70, 0) 55%),
+    linear-gradient(160deg, rgba(16, 60, 136, 0.84), rgba(19, 61, 130, 0.823)),
     url('/login-fondo.jpg'),
     linear-gradient(160deg, #0b2f6b, #1d4e9d);
   background-size: cover;
   background-position: center;
 }
 
-.texto { position: relative; max-width: 460px; margin-left: auto; margin-right: auto; }
-.etiqueta {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 0 12px;
-  color: #f9730c;
-  font-weight: 800;
-  letter-spacing: .12em;
+.texto {
+  max-width: 460px;
 }
-.etiqueta::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, .5); }
+
 blockquote {
-  margin: 0;
-  font-size: clamp(2.4rem, 4.4vw, 4rem);
-  font-weight: 800;
+  margin: 0 0 10px;
+  font-size: clamp(2rem, 3.4vw, 3.2rem);
+  font-weight: 700;
   font-style: italic;
-  line-height: 1.05;
+  line-height: 1.06;
+  letter-spacing: -.01em;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, .35);
 }
 .comilla { color: #f9730c; }
+
 .subrayado {
   display: block;
-  width: 70%;
-  height: 6px;
-  margin: 10px 0 22px;
-  border-radius: 6px;
+  width: 64px;
+  height: 4px;
+  margin: 0 0 18px;
+  border-radius: 4px;
   background: #f9730c;
-  transform: rotate(-1.5deg);
 }
+
 .cita {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 20px;
-  padding: 8px 18px;
-  border: 1px solid rgba(255, 255, 255, .7);
-  border-radius: 999px;
-  font-weight: 600;
-}
-.lema {
   margin: 0;
-  padding-top: 18px;
-  border-top: 1px solid rgba(255, 255, 255, .4);
-  font-size: 1.05rem;
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, .55);
+  border-radius: 999px;
+  font-size: .95rem;
+  font-weight: 600;
 }
 
 /* ---------- Celular ---------- */
