@@ -1,7 +1,6 @@
 # Misión Juvenil
 
-Aplicación web para el seguimiento de los jóvenes de Misión Juvenil (IPUC): registro de personas, visitas y estado de cada una. Pensada para usarse desde el celular.
-
+Aplicación web para el seguimiento de los jóvenes de Misión Juvenil (IPUC): registro de personas, visitas y estado de cada una. 
 ## Tecnologías
 
 Vue 3 + Vite · Vue Router · Pinia · Supabase (base de datos y acceso) · `@lucide/vue` (iconos) · Source Sans 3 (tipografía)
