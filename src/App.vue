@@ -3,6 +3,6 @@ import NavBar from './components/NavBar.vue'
 </script>
 
 <template>
-  <NavBar />
+  <NavBar v-if="!$route.meta.sinNav" />
   <RouterView />
 </template>

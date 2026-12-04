@@ -14,5 +14,7 @@ export default createRouter({
     { path: '/visitas', component: Pendiente('Visitas') },
     { path: '/ensenar', component: Pendiente('Enseñar') },
     { path: '/stats',   component: Pendiente('Stats') },
+    { path: '/login', component: () => import('../views/LoginView.vue'), meta: { sinNav: true } },
+    { path: '/perfil', component: () => import('../views/PerfilView.vue') },
   ],
 })
