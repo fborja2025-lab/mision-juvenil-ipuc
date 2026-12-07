@@ -1,11 +1,12 @@
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { supabase } from '../services/supabase'
 import logo from '../assets/logo.png'
 import { BookOpen } from '@lucide/vue'
+import { useRouter, useRoute } from 'vue-router'
 
 const router = useRouter()
+const route = useRoute()
 const email = ref('')
 const password = ref('')
 const error = ref('')
@@ -25,7 +26,8 @@ async function entrar() {
     error.value = 'Correo o contraseña incorrectos'
     return
   }
-  router.push('/')
+  const destino = String(route.query.volver || '/')
+  router.push(destino.startsWith('/') && !destino.startsWith('//') ? destino : '/')
 }
 
 async function conGoogle() {

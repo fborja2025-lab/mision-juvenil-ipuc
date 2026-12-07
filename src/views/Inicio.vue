@@ -2,15 +2,32 @@
 import { Users, BookUser, RefreshCw, Heart } from '@lucide/vue'
 import StatCard from '../components/StatCard.vue'
 import BautizadosBanner from '../components/BautizadosBanner.vue'
+import { ref, onMounted } from 'vue'
+import { contarPorEstado } from '../services/personas'
 
-// Por ahora son valores de prueba; luego vendrán de la base de datos.
-const datos = {
+const datos = ref({
   simpatizantes: 0,
   total: 0,
   convertidos: 0,
   reconciliados: 0,
   bautizados: 0,
-}
+})
+
+onMounted(async () => {
+  try {
+    const c = await contarPorEstado()
+    datos.value = {
+      simpatizantes: c.simpatizante,
+      total: c.total,
+      convertidos: c.convertido,
+      reconciliados: c.reconciliado,
+      bautizados: c.bautizado,
+    }
+  } catch {
+    // si falla, se quedan en 0
+  }
+})
+
 </script>
 
 <template>

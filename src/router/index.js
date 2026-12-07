@@ -1,20 +1,44 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { h } from 'vue'
 import Inicio from '../views/Inicio.vue'
+import { supabase } from '../services/supabase'
 
 const Pendiente = (titulo) => ({
-  template: `<main style="padding:24px;max-width:1180px;margin:0 auto"><h1>${titulo}</h1></main>`,
+  render: () => h('main', { style: 'padding: 24px' }, titulo),
 })
 
-export default createRouter({
+const router = createRouter({
   history: createWebHistory(),
   routes: [
-    { path: '/',        component: Inicio },
-    { path: '/simpa',   component: Pendiente('Simpa') },
-    { path: '/plan',    component: Pendiente('Plan') },
+    { path: '/', component: Inicio, meta: { publica: true } },
+    { path: '/simpa', component: Pendiente('Simpa') },
+    { path: '/plan', component: Pendiente('Plan') },
     { path: '/visitas', component: Pendiente('Visitas') },
     { path: '/ensenar', component: Pendiente('Enseñar') },
-    { path: '/stats',   component: Pendiente('Stats') },
-    { path: '/login', component: () => import('../views/LoginView.vue'), meta: { sinNav: true } },
+    { path: '/stats', component: Pendiente('Stats') },
     { path: '/perfil', component: () => import('../views/PerfilView.vue') },
+    {
+      path: '/login',
+      component: () => import('../views/LoginView.vue'),
+      meta: { publica: true, sinNav: true },
+    },
   ],
 })
+
+router.beforeEach(async (to) => {
+  const { data } = await supabase.auth.getSession()
+  const haySesion = !!data.session
+
+  if (!to.meta.publica && !haySesion) {
+    return { path: '/login', query: { volver: to.fullPath } }
+  }
+  if (to.path === '/login' && haySesion) {
+    return '/'
+  }
+})
+
+supabase.auth.onAuthStateChange((evento) => {
+  if (evento === 'SIGNED_OUT') router.push('/login')
+})
+
+export default router
