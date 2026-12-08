@@ -1,4 +1,4 @@
-export const LIMITES = { nombre: 80, barrio: 60 }
+export const LIMITES = { nombre: 80, direccion: 120 }
 
 const TELEFONO_VALIDO = /^\+?\d{7,15}$/
 

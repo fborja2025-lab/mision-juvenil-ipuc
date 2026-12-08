@@ -21,7 +21,7 @@ const emit = defineEmits(['cerrar', 'guardar'])
 
 const nombre = ref('')
 const telefono = ref('')
-const barrio = ref('')
+const direccion = ref('')
 const estado = ref('simpatizante')
 const autoriza = ref(false)
 const error = ref('')
@@ -37,7 +37,7 @@ watch(
     const p = props.persona
     nombre.value = p?.nombre ?? ''
     telefono.value = p?.telefono ?? ''
-    barrio.value = p?.barrio ?? ''
+    direccion.value = p?.direccion ?? ''
     estado.value = p?.estado ?? 'simpatizante'
     autoriza.value = !!p
     error.value = ''
@@ -98,7 +98,7 @@ function enviar() {
   emit('guardar', {
     nombre: nom,
     telefono: tel,
-    barrio: barrio.value.trim(),
+    direccion: direccion.value.trim(),
     estado: estado.value,
     autoriza_datos: true,
   })
@@ -164,13 +164,13 @@ function enviar() {
           autocomplete="off"
         />
 
-        <label for="p-barrio"><MapPin :size="16" aria-hidden="true" /> Barrio</label>
+        <label for="p-direccion"><MapPin :size="16" aria-hidden="true" /> Dirección</label>
         <input
-          id="p-barrio"
-          v-model="barrio"
+          id="p-direccion"
+          v-model="direccion"
           type="text"
-          :maxlength="LIMITES.barrio"
-          placeholder="Barrio donde vive"
+          :maxlength="LIMITES.direccion"
+          placeholder="Dirección donde vive"
           autocomplete="off"
         />
 

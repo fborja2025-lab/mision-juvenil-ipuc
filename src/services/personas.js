@@ -3,7 +3,7 @@ import { supabase } from './supabase'
 export async function listarPersonas() {
   const { data, error } = await supabase
     .from('personas')
-    .select('id, nombre, telefono, barrio, estado, creado_en, visitas(fecha)')
+    .select('id, nombre, telefono, direccion, estado, creado_en, visitas(fecha)')
     .order('creado_en', { ascending: false })
   if (error) throw error
 
@@ -13,13 +13,13 @@ export async function listarPersonas() {
   })
 }
 
-export async function crearPersona({ nombre, telefono, barrio, estado, autoriza_datos }) {
+export async function crearPersona({ nombre, telefono, direccion, estado, autoriza_datos }) {
   const { data, error } = await supabase
     .from('personas')
     .insert({
       nombre,
       telefono,
-      barrio: barrio || null,
+      direccion: direccion || null,
       estado,
       autoriza_datos,
     })
@@ -29,13 +29,13 @@ export async function crearPersona({ nombre, telefono, barrio, estado, autoriza_
   return data
 }
 
-export async function actualizarPersona(id, { nombre, telefono, barrio, estado }) {
+export async function actualizarPersona(id, { nombre, telefono, direccion, estado }) {
   const { data, error } = await supabase
     .from('personas')
     .update({
       nombre,
       telefono,
-      barrio: barrio || null,
+      direccion: direccion || null,
       estado,
     })
     .eq('id', id)

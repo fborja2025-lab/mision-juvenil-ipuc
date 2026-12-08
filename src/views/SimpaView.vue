@@ -49,7 +49,7 @@ const filtradas = computed(() => {
   return personas.value.filter((p) => {
     if (filtro.value !== 'todos' && p.estado !== filtro.value) return false
     if (!texto) return true
-    return [p.nombre, p.telefono, p.barrio].some((campo) => normalizarTexto(campo).includes(texto))
+    return [p.nombre, p.telefono, p.direccion].some((campo) => normalizarTexto(campo).includes(texto))
   })
 })
 
@@ -163,7 +163,7 @@ onMounted(cargar)
       <input
         v-model="busqueda"
         type="search"
-        placeholder="Buscar por nombre, teléfono o barrio"
+        placeholder="Buscar por nombre, teléfono o dirección"
         aria-label="Buscar personas"
       />
     </label>

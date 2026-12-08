@@ -24,7 +24,7 @@ const detalle = computed(() => {
   const p = props.persona
   const partes = []
   if (p.telefono) partes.push(p.telefono)
-  if (p.barrio) partes.push(p.barrio)
+  if (p.direccion) partes.push(p.direccion)
   partes.push(p.ultimaVisita ? `Última visita: ${formatear(p.ultimaVisita)}` : 'Sin visitas')
   return partes.join(' · ')
 })
