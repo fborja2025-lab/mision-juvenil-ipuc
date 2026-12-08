@@ -30,7 +30,6 @@ async function salir() {
 const enlaces = [
   { to: '/',        texto: 'Inicio',  icono: Home },
   { to: '/simpa',   texto: 'Simpa',   icono: CheckSquare },
-  { to: '/plan',    texto: 'Plan',    icono: CalendarDays },
   { to: '/visitas', texto: 'Visitas', icono: Users },
   { to: '/ensenar', texto: 'Enseñar', icono: BookOpen },
   { to: '/stats',   texto: 'Stats',   icono: TrendingUp },
