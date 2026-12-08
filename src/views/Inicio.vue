@@ -1,16 +1,12 @@
 <script setup>
+import { onMounted } from 'vue'
 import { Users, BookUser, RefreshCw, Heart } from '@lucide/vue'
 import StatCard from '../components/StatCard.vue'
 import BautizadosBanner from '../components/BautizadosBanner.vue'
+import { useEstadisticasStore } from '../stores/counter'
 
-// Por ahora son valores de prueba; luego vendrán de la base de datos.
-const datos = {
-  simpatizantes: 0,
-  total: 0,
-  convertidos: 0,
-  reconciliados: 0,
-  bautizados: 0,
-}
+const store = useEstadisticasStore()
+onMounted(() => store.cargarEstadisticas())
 </script>
 
 <template>
@@ -32,13 +28,13 @@ const datos = {
     </section>
 
     <section class="tarjetas">
-      <StatCard titulo="Simpatizantes" :valor="datos.simpatizantes" :icono="Users" color="#1d4e9d" to="/simpa" />
-      <StatCard titulo="Total registrados" :valor="datos.total" :icono="BookUser" color="#f9730c" to="/simpa" />
-      <StatCard titulo="Convertidos" :valor="datos.convertidos" :icono="RefreshCw" color="#f9730c" to="/simpa" />
-      <StatCard titulo="Reconciliados" :valor="datos.reconciliados" :icono="Heart" color="#0b2f6b" to="/simpa" />
+      <StatCard titulo="Simpatizantes" :valor="store.simpatizantes" :icono="Users" color="#1d4e9d" to="/simpa" />
+      <StatCard titulo="Total registrados" :valor="store.total" :icono="BookUser" color="#f9730c" to="/simpa" />
+      <StatCard titulo="Convertidos" :valor="store.convertidos" :icono="RefreshCw" color="#f9730c" to="/simpa" />
+      <StatCard titulo="Reconciliados" :valor="store.reconciliados" :icono="Heart" color="#0b2f6b" to="/simpa" />
     </section>
 
-    <BautizadosBanner :valor="datos.bautizados" to="/simpa" />
+    <BautizadosBanner :valor="store.bautizados" to="/simpa" />
   </main>
 </template>
 
