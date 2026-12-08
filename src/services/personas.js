@@ -61,3 +61,13 @@ export async function contarPorEstado() {
 
   return { ...conteo, total: Object.values(conteo).reduce((a, b) => a + b, 0) }
 }
+
+export async function actualizarEstadoPersona(id, estado) {
+  const { data, error } = await supabase
+    .from('personas')
+    .update({ estado })
+    .eq('id', id)
+    .select('id')
+  if (error) throw error
+  if (!data?.length) throw new Error('No se pudo cambiar el estado')
+}
