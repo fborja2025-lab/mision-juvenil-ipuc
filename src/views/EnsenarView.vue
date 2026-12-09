@@ -19,6 +19,11 @@ const busqueda = ref('')
 const filtro = ref('todos') // 'todos' | 'usados' | 'sinUsar'
 const seleccionado = ref(null)
 
+// Formulario de registro
+const mostrandoForm = ref(false)
+const form = ref({ titulo: '', descripcion: '', archivo: null })
+const error = ref('')
+
 const usados = computed(() => temas.value.filter((t) => t.usos > 0))
 const sinUsar = computed(() => temas.value.filter((t) => t.usos === 0))
 
@@ -42,6 +47,53 @@ function cerrar() {
 function numero(id) {
   return String(id).padStart(2, '0')
 }
+
+function abrirForm() {
+  form.value = { titulo: '', descripcion: '', archivo: null }
+  error.value = ''
+  mostrandoForm.value = true
+}
+
+function cerrarForm() {
+  mostrandoForm.value = false
+}
+
+function elegirArchivo(evento) {
+  const archivo = evento.target.files[0]
+  error.value = ''
+  form.value.archivo = null
+  if (!archivo) return
+  if (archivo.type !== 'application/pdf') {
+    error.value = 'El archivo debe ser un PDF.'
+    evento.target.value = ''
+    return
+  }
+  if (archivo.size > 10 * 1024 * 1024) {
+    error.value = 'El PDF no puede pesar más de 10 MB.'
+    evento.target.value = ''
+    return
+  }
+  form.value.archivo = archivo
+}
+
+function guardar() {
+  const titulo = form.value.titulo.trim()
+  const descripcion = form.value.descripcion.trim()
+  if (!titulo || !descripcion) {
+    error.value = 'Escribe el título y de qué trata el tema.'
+    return
+  }
+  const id = temas.value.length ? Math.max(...temas.value.map((t) => t.id)) + 1 : 1
+  temas.value.push({
+    id,
+    titulo,
+    descripcion,
+    usos: 0,
+    // Temporal: luego el PDF se subirá a Supabase Storage y aquí irá su enlace.
+    archivo_url: form.value.archivo ? URL.createObjectURL(form.value.archivo) : null,
+  })
+  cerrarForm()
+}
 </script>
 
 <template>
@@ -54,7 +106,9 @@ function numero(id) {
           <p>{{ temas.length }} temas registrados</p>
         </div>
       </div>
-      <button class="btn-registrar" type="button"><Plus :size="20" /> Registrar</button>
+      <button class="btn-registrar" type="button" @click="abrirForm">
+        <Plus :size="20" /> Registrar
+      </button>
     </header>
 
     <div class="barra">
@@ -84,11 +138,13 @@ function numero(id) {
         <p class="desc">{{ tema.descripcion }}</p>
         <p class="uso">
           {{ tema.usos > 0 ? `Usado en ${tema.usos} visitas` : 'Sin usar todavía' }}
+          <span v-if="tema.archivo_url"> · Incluye guía PDF</span>
         </p>
       </article>
       <p v-if="visibles.length === 0" class="vacio">No hay temas que coincidan.</p>
     </section>
 
+    <!-- Panel: ver tema -->
     <div v-if="seleccionado" class="fondo" @click.self="cerrar">
       <div class="panel">
         <div class="panel-cabeza">
@@ -108,6 +164,38 @@ function numero(id) {
           <button type="button" class="btn-cerrar" @click="cerrar">Cerrar</button>
         </div>
       </div>
+    </div>
+
+    <!-- Panel: registrar tema -->
+    <div v-if="mostrandoForm" class="fondo" @click.self="cerrarForm">
+      <form class="panel" @submit.prevent="guardar">
+        <div class="panel-cabeza">
+          <h2>Registrar tema</h2>
+          <button type="button" class="cerrar-x" @click="cerrarForm">✕</button>
+        </div>
+
+        <label class="campo">
+          <span>Título del tema</span>
+          <input v-model="form.titulo" type="text" placeholder="Ej: La oración" />
+        </label>
+
+        <label class="campo">
+          <span>De qué trata</span>
+          <textarea v-model="form.descripcion" rows="4" placeholder="Resumen corto del tema"></textarea>
+        </label>
+
+        <label class="campo">
+          <span>Guía en PDF (opcional)</span>
+          <input type="file" accept="application/pdf" @change="elegirArchivo" />
+        </label>
+
+        <p v-if="error" class="error">{{ error }}</p>
+
+        <div class="panel-botones">
+          <button type="button" class="btn-cerrar" @click="cerrarForm">Cancelar</button>
+          <button type="submit" class="btn-descargar">Guardar</button>
+        </div>
+      </form>
     </div>
   </main>
 </template>
@@ -284,6 +372,8 @@ h2 {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 .panel-cabeza {
   display: flex;
@@ -335,9 +425,12 @@ h2 {
   background: #f9730c;
   color: #fff;
   text-decoration: none;
+  border: 0;
   border-radius: 999px;
   padding: 12px 24px;
+  font-size: 16px;
   font-weight: 700;
+  cursor: pointer;
 }
 .btn-cerrar {
   background: transparent;
@@ -345,8 +438,39 @@ h2 {
   border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 999px;
   padding: 12px 24px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
+}
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.campo input[type='text'],
+.campo textarea {
+  border: 0;
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 16px;
+  font-family: inherit;
+  color: #0b2f6b;
+  background: #fff;
+  resize: vertical;
+}
+.campo input[type='file'] {
+  font-size: 14px;
+  color: #fff;
+}
+.error {
+  margin: 0;
+  background: rgba(249, 115, 12, 0.25);
+  border-left: 3px solid #f9730c;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 14px;
 }
 @media (max-width: 768px) {
   .temas {
