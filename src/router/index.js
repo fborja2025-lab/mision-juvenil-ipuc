@@ -13,7 +13,7 @@ const router = createRouter({
     { path: '/', component: Inicio, meta: { publica: true } },
     { path: '/simpa', component: () => import('../views/SimpaView.vue') },
     { path: '/visitas', component: Pendiente('Visitas') },
-    { path: '/ensenar', component: Pendiente('Enseñar') },
+    { path: '/ensenar', component: () => import('../views/EnsenarView.vue') },
     { path: '/stats', component: Pendiente('Stats') },
     { path: '/perfil', component: () => import('../views/PerfilView.vue') },
     {
