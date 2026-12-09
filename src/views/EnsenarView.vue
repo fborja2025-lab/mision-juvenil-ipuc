@@ -1,98 +1,218 @@
 <script setup>
-import { ref, computed } from 'vue'
-import { BookOpen, Search, Plus } from '@lucide/vue'
+import { ref, computed, watch, onMounted } from 'vue'
+import { RouterLink } from 'vue-router'
+import {
+  BookOpen,
+  Search,
+  Plus,
+  ChevronLeft,
+  ChevronRight,
+  ArrowRight,
+  FileText,
+  Download,
+  Pencil,
+  Trash2,
+  X,
+  Lock,
+} from '@lucide/vue'
+import { sesion, esAdmin } from '../services/sesion'
+import {
+  listarTemas,
+  crearTema,
+  actualizarTema,
+  eliminarTema,
+  subirGuia,
+  borrarGuia,
+  urlGuia,
+} from '../services/temas'
+import { normalizarTexto } from '../utils/validaciones'
+import ConfirmarDialogo from '../components/ConfirmarDialogo.vue'
+import TemaPanel from '../components/TemaPanel.vue'
 
-// Por ahora son datos de prueba; luego vendrán de la tabla "temas" de Supabase.
-const temas = ref([
-  { id: 1, titulo: 'La Biblia (Parte I)', descripcion: 'Qué es la Biblia, quién la escribió y para qué existe. Es la guía para conocer a Dios y llegar a la salvación.', usos: 0, archivo_url: null },
-  { id: 2, titulo: 'La Biblia (Parte II)', descripcion: 'Cómo está organizada, con 66 libros. Cristo es el centro de todo el libro y hay razones para creer que es palabra de Dios.', usos: 0, archivo_url: null },
-  { id: 3, titulo: 'Dios es Espíritu', descripcion: 'Quién es Dios y cómo es: invisible, eterno, todopoderoso y único.', usos: 0, archivo_url: null },
-  { id: 4, titulo: 'Manifestaciones de Dios', descripcion: 'Dios, siendo invisible, se hizo visible en la historia: como voz, ángel, zarza ardiente y columna de fuego.', usos: 0, archivo_url: null },
-  { id: 5, titulo: 'La manifestación más grande', descripcion: 'Cristo es Dios manifestado en carne: Padre en la creación, Hijo en la redención y Espíritu Santo en la regeneración.', usos: 0, archivo_url: null },
-  { id: 6, titulo: '¿Por qué debemos ser salvos?', descripcion: 'Dios creó al hombre perfecto, pero la desobediencia trajo el pecado a todos. Por eso todos necesitan ser salvos.', usos: 0, archivo_url: null },
-  { id: 7, titulo: 'Cristo es el único Salvador', descripcion: 'Ni el hombre, ni sus obras, ni la Ley podían salvar. Jesús vivió sin pecado, murió por nuestros pecados y resucitó.', usos: 0, archivo_url: null },
-  { id: 8, titulo: '¿Qué debo hacer para ser salvo?', descripcion: 'Los pasos que enseña la Biblia: oír la palabra, creer, arrepentirse y ser bautizado por inmersión en el nombre de Jesús.', usos: 0, archivo_url: null },
-  { id: 9, titulo: 'La nueva vida en Cristo', descripcion: 'Después de la salvación, perseverar en una vida de obediencia y santidad, con el Espíritu Santo.', usos: 0, archivo_url: null },
-])
+const POR_PAGINA = 8
+
+const temas = ref([])
+const cargando = ref(true)
+const errorCarga = ref('')
 
 const busqueda = ref('')
 const filtro = ref('todos') // 'todos' | 'usados' | 'sinUsar'
+const pagina = ref(1)
 const seleccionado = ref(null)
 
-// Formulario de registro
+// Panel lateral (crear / editar)
 const mostrandoForm = ref(false)
-const form = ref({ titulo: '', descripcion: '', archivo: null })
-const error = ref('')
+const editando = ref(null) // tema que se edita, o null si es nuevo
+const errorForm = ref('')
+const guardando = ref(false)
 
-const usados = computed(() => temas.value.filter((t) => t.usos > 0))
-const sinUsar = computed(() => temas.value.filter((t) => t.usos === 0))
+// Eliminar
+const aEliminar = ref(null)
+const eliminando = ref(false)
 
-const visibles = computed(() => {
+// Descarga
+const descargando = ref(false)
+const errorDescarga = ref('')
+
+const aviso = ref('')
+let temporizadorAviso
+
+const conSesion = computed(() => !!sesion.value)
+const usados = computed(() => temas.value.filter((t) => (t.usos ?? 0) > 0))
+const sinUsar = computed(() => temas.value.filter((t) => (t.usos ?? 0) === 0))
+
+const filtrados = computed(() => {
   let lista = temas.value
-  if (filtro.value === 'usados') lista = usados.value
-  if (filtro.value === 'sinUsar') lista = sinUsar.value
-  const texto = busqueda.value.trim().toLowerCase()
+  if (conSesion.value && filtro.value === 'usados') lista = usados.value
+  if (conSesion.value && filtro.value === 'sinUsar') lista = sinUsar.value
+  const texto = normalizarTexto(busqueda.value)
   if (texto) {
     lista = lista.filter(
-      (t) => t.titulo.toLowerCase().includes(texto) || t.descripcion.toLowerCase().includes(texto),
+      (t) => normalizarTexto(t.titulo).includes(texto) || normalizarTexto(t.descripcion).includes(texto),
     )
   }
   return lista
 })
 
+const totalPaginas = computed(() => Math.max(1, Math.ceil(filtrados.value.length / POR_PAGINA)))
+const visibles = computed(() => {
+  const inicio = (pagina.value - 1) * POR_PAGINA
+  return filtrados.value.slice(inicio, inicio + POR_PAGINA)
+})
+
+watch([busqueda, filtro], () => {
+  pagina.value = 1
+})
+watch(totalPaginas, (total) => {
+  if (pagina.value > total) pagina.value = total
+})
+
+function mostrarAviso(texto) {
+  aviso.value = texto
+  clearTimeout(temporizadorAviso)
+  temporizadorAviso = setTimeout(() => {
+    aviso.value = ''
+  }, 2800)
+}
+
+async function cargar() {
+  errorCarga.value = ''
+  try {
+    temas.value = await listarTemas({ conUsos: conSesion.value })
+  } catch {
+    errorCarga.value = 'No pudimos cargar los temas. Intenta de nuevo.'
+  } finally {
+    cargando.value = false
+  }
+}
+
+onMounted(cargar)
+// Al iniciar o cerrar sesión cambian los datos visibles (usos).
+watch(conSesion, (activa) => {
+  if (!activa) filtro.value = 'todos'
+  cargar()
+})
+
+function numero(n) {
+  return String(n).padStart(2, '0')
+}
+
+function textoUso(tema) {
+  return tema.usos > 0
+    ? `Usado en ${tema.usos} ${tema.usos === 1 ? 'visita' : 'visitas'}`
+    : 'Sin usar'
+}
+
+function abrirTema(tema) {
+  errorDescarga.value = ''
+  seleccionado.value = tema
+}
+
 function cerrar() {
   seleccionado.value = null
 }
 
-function numero(id) {
-  return String(id).padStart(2, '0')
-}
-
-function abrirForm() {
-  form.value = { titulo: '', descripcion: '', archivo: null }
-  error.value = ''
+function abrirForm(tema = null) {
+  editando.value = tema
+  errorForm.value = ''
   mostrandoForm.value = true
 }
 
 function cerrarForm() {
+  if (guardando.value) return
   mostrandoForm.value = false
 }
 
-function elegirArchivo(evento) {
-  const archivo = evento.target.files[0]
-  error.value = ''
-  form.value.archivo = null
-  if (!archivo) return
-  if (archivo.type !== 'application/pdf') {
-    error.value = 'El archivo debe ser un PDF.'
-    evento.target.value = ''
-    return
-  }
-  if (archivo.size > 10 * 1024 * 1024) {
-    error.value = 'El PDF no puede pesar más de 10 MB.'
-    evento.target.value = ''
-    return
-  }
-  form.value.archivo = archivo
+function editarDesdePanel() {
+  const tema = seleccionado.value
+  cerrar()
+  abrirForm(tema)
 }
 
-function guardar() {
-  const titulo = form.value.titulo.trim()
-  const descripcion = form.value.descripcion.trim()
-  if (!titulo || !descripcion) {
-    error.value = 'Escribe el título y de qué trata el tema.'
-    return
+async function guardar({ titulo, descripcion, archivo, quitarGuia }) {
+  if (guardando.value) return
+  guardando.value = true
+  errorForm.value = ''
+  const anterior = editando.value
+  const num = anterior ? anterior.numero : Math.max(0, ...temas.value.map((t) => t.numero)) + 1
+  let rutaNueva = null
+  try {
+    if (archivo) rutaNueva = await subirGuia(archivo, num)
+
+    if (anterior) {
+      let archivoPath
+      if (rutaNueva) archivoPath = rutaNueva
+      else if (quitarGuia) archivoPath = null
+      await actualizarTema(anterior.id, { titulo, descripcion, archivoPath })
+      if (archivoPath !== undefined && anterior.archivoPath) await borrarGuia(anterior.archivoPath)
+    } else {
+      await crearTema({ numero: num, titulo, descripcion, archivoPath: rutaNueva })
+    }
+
+    mostrandoForm.value = false
+    mostrarAviso(anterior ? 'Cambios guardados' : 'Tema registrado')
+    await cargar()
+  } catch (e) {
+    if (rutaNueva) await borrarGuia(rutaNueva)
+    errorForm.value =
+      e?.code === '23505'
+        ? 'Ese número de tema ya existe. Recarga la página e intenta de nuevo.'
+        : e?.message || 'No se pudo guardar el tema.'
+  } finally {
+    guardando.value = false
   }
-  const id = temas.value.length ? Math.max(...temas.value.map((t) => t.id)) + 1 : 1
-  temas.value.push({
-    id,
-    titulo,
-    descripcion,
-    usos: 0,
-    // Temporal: luego el PDF se subirá a Supabase Storage y aquí irá su enlace.
-    archivo_url: form.value.archivo ? URL.createObjectURL(form.value.archivo) : null,
-  })
-  cerrarForm()
+}
+
+async function confirmarEliminar() {
+  const tema = aEliminar.value
+  if (!tema) return
+  eliminando.value = true
+  try {
+    await eliminarTema(tema.id)
+    await borrarGuia(tema.archivoPath)
+    aEliminar.value = null
+    cerrar()
+    mostrarAviso('Tema eliminado')
+    await cargar()
+  } catch (e) {
+    aEliminar.value = null
+    mostrarAviso(e?.message || 'No se pudo eliminar el tema')
+  } finally {
+    eliminando.value = false
+  }
+}
+
+async function descargar(tema) {
+  descargando.value = true
+  errorDescarga.value = ''
+  try {
+    const url = await urlGuia(tema.archivoPath)
+    window.open(url, '_blank', 'noopener')
+  } catch {
+    errorDescarga.value = 'No se pudo abrir la guía. Intenta de nuevo.'
+  } finally {
+    descargando.value = false
+  }
 }
 </script>
 
@@ -100,103 +220,168 @@ function guardar() {
   <main class="contenedor">
     <header class="encabezado">
       <div class="titulo-bloque">
-        <div class="icono"><BookOpen :size="28" /></div>
+        <div class="icono"><BookOpen :size="28" aria-hidden="true" /></div>
         <div>
           <h1>Enseñar</h1>
-          <p>{{ temas.length }} temas registrados</p>
+          <p>{{ temas.length }} {{ temas.length === 1 ? 'tema registrado' : 'temas registrados' }}</p>
         </div>
       </div>
-      <button class="btn-registrar" type="button" @click="abrirForm">
-        <Plus :size="20" /> Registrar
+      <button v-if="esAdmin" type="button" class="btn-registrar" @click="abrirForm()">
+        <Plus :size="18" aria-hidden="true" /> Registrar
       </button>
     </header>
 
     <div class="barra">
       <label class="buscador">
-        <Search :size="18" />
+        <Search :size="18" aria-hidden="true" />
         <input v-model="busqueda" type="text" placeholder="Buscar por tema o contenido..." />
       </label>
       <div class="filtros">
         <button type="button" :class="{ activo: filtro === 'todos' }" @click="filtro = 'todos'">
           Todos ({{ temas.length }})
         </button>
-        <button type="button" :class="{ activo: filtro === 'usados' }" @click="filtro = 'usados'">
-          Usados ({{ usados.length }})
-        </button>
-        <button type="button" :class="{ activo: filtro === 'sinUsar' }" @click="filtro = 'sinUsar'">
-          Sin usar ({{ sinUsar.length }})
-        </button>
+        <template v-if="conSesion">
+          <button type="button" :class="{ activo: filtro === 'usados' }" @click="filtro = 'usados'">
+            Usados ({{ usados.length }})
+          </button>
+          <button type="button" :class="{ activo: filtro === 'sinUsar' }" @click="filtro = 'sinUsar'">
+            Sin usar ({{ sinUsar.length }})
+          </button>
+        </template>
       </div>
     </div>
 
-    <section class="temas">
-      <article v-for="tema in visibles" :key="tema.id" class="tema" @click="seleccionado = tema">
-        <div class="tema-cabeza">
-          <span class="num">{{ numero(tema.id) }}</span>
-          <h2>{{ tema.titulo }}</h2>
-        </div>
-        <p class="desc">{{ tema.descripcion }}</p>
-        <p class="uso">
-          {{ tema.usos > 0 ? `Usado en ${tema.usos} visitas` : 'Sin usar todavía' }}
-          <span v-if="tema.archivo_url"> · Incluye guía PDF</span>
+    <p v-if="cargando" class="mensaje">Cargando…</p>
+    <p v-else-if="errorCarga" class="mensaje error" role="alert">{{ errorCarga }}</p>
+    <template v-else>
+      <section class="temas">
+        <article
+          v-for="tema in visibles"
+          :key="tema.id"
+          class="tema"
+          tabindex="0"
+          role="button"
+          @click="abrirTema(tema)"
+          @keydown.enter.self="abrirTema(tema)"
+          @keydown.space.self.prevent="abrirTema(tema)"
+        >
+          <div class="tema-cabeza">
+            <span class="num">{{ numero(tema.numero) }}</span>
+            <h2>{{ tema.titulo }}</h2>
+            <ArrowRight class="ir" :size="20" aria-hidden="true" />
+          </div>
+          <p class="desc">{{ tema.descripcion }}</p>
+          <div v-if="conSesion || tema.archivoPath" class="etiquetas">
+            <span v-if="conSesion" class="etiqueta" :class="tema.usos > 0 ? 'et-uso' : 'et-sin'">
+              {{ textoUso(tema) }}
+            </span>
+            <span v-if="tema.archivoPath" class="etiqueta et-pdf">
+              <FileText :size="13" aria-hidden="true" /> Guía PDF
+            </span>
+          </div>
+        </article>
+        <p v-if="visibles.length === 0" class="vacio">
+          {{ temas.length ? 'No hay temas que coincidan.' : 'Aún no hay temas registrados.' }}
         </p>
-      </article>
-      <p v-if="visibles.length === 0" class="vacio">No hay temas que coincidan.</p>
-    </section>
+      </section>
+
+      <nav v-if="totalPaginas > 1" class="paginacion" aria-label="Paginación">
+        <button type="button" aria-label="Página anterior" :disabled="pagina === 1" @click="pagina--">
+          <ChevronLeft :size="16" aria-hidden="true" />
+        </button>
+        <button
+          v-for="n in totalPaginas"
+          :key="n"
+          type="button"
+          :class="{ activa: n === pagina }"
+          :aria-current="n === pagina ? 'page' : undefined"
+          @click="pagina = n"
+        >
+          {{ n }}
+        </button>
+        <button
+          type="button"
+          aria-label="Página siguiente"
+          :disabled="pagina === totalPaginas"
+          @click="pagina++"
+        >
+          <ChevronRight :size="16" aria-hidden="true" />
+        </button>
+      </nav>
+    </template>
 
     <!-- Panel: ver tema -->
-    <div v-if="seleccionado" class="fondo" @click.self="cerrar">
-      <div class="panel">
+    <div v-if="seleccionado" class="fondo" @click.self="cerrar" @keydown.esc="cerrar">
+      <div class="panel" role="dialog" aria-modal="true" aria-label="Detalle del tema">
         <div class="panel-cabeza">
-          <span class="num num-claro">{{ numero(seleccionado.id) }}</span>
+          <span class="num num-naranja">{{ numero(seleccionado.numero) }}</span>
           <h2>{{ seleccionado.titulo }}</h2>
-          <button type="button" class="cerrar-x" @click="cerrar">✕</button>
+          <button type="button" class="cerrar-x" aria-label="Cerrar" @click="cerrar">
+            <X :size="18" aria-hidden="true" />
+          </button>
         </div>
-        <p class="etiqueta">DE QUÉ TRATA</p>
+        <p class="etiqueta-panel">DE QUÉ TRATA</p>
         <p class="panel-desc">{{ seleccionado.descripcion }}</p>
-        <p class="panel-uso">
-          {{ seleccionado.usos > 0 ? `Usado en ${seleccionado.usos} visitas` : 'Sin usar todavía' }}
+
+        <div v-if="conSesion || seleccionado.archivoPath" class="panel-etiquetas">
+          <span v-if="conSesion" class="etiqueta" :class="seleccionado.usos > 0 ? 'et-uso' : 'et-panel'">
+            {{ textoUso(seleccionado) }}
+          </span>
+          <span v-if="seleccionado.archivoPath" class="etiqueta et-panel">
+            <FileText :size="13" aria-hidden="true" /> Incluye guía PDF
+          </span>
+        </div>
+
+        <p v-if="seleccionado.archivoPath && !conSesion" class="panel-login">
+          <Lock :size="15" aria-hidden="true" />
+          <RouterLink class="enlace-login" to="/login?volver=/ensenar">
+            Inicia sesión para descargar la guía
+          </RouterLink>
         </p>
+        <p v-if="errorDescarga" class="error" role="alert">{{ errorDescarga }}</p>
+
         <div class="panel-botones">
-          <a v-if="seleccionado.archivo_url" class="btn-descargar" :href="seleccionado.archivo_url" target="_blank">
-            Descargar guía
-          </a>
-          <button type="button" class="btn-cerrar" @click="cerrar">Cerrar</button>
+          <button
+            v-if="seleccionado.archivoPath && conSesion"
+            type="button"
+            class="btn btn-descargar"
+            :disabled="descargando"
+            @click="descargar(seleccionado)"
+          >
+            <Download :size="18" aria-hidden="true" />
+            {{ descargando ? 'Abriendo…' : 'Descargar guía' }}
+          </button>
+          <template v-if="esAdmin">
+            <button type="button" class="btn btn-editar" @click="editarDesdePanel">
+              <Pencil :size="18" aria-hidden="true" /> Editar
+            </button>
+            <button type="button" class="btn btn-eliminar" @click="aEliminar = seleccionado">
+              <Trash2 :size="18" aria-hidden="true" /> Eliminar
+            </button>
+          </template>
         </div>
       </div>
     </div>
 
-    <!-- Panel: registrar tema -->
-    <div v-if="mostrandoForm" class="fondo" @click.self="cerrarForm">
-      <form class="panel" @submit.prevent="guardar">
-        <div class="panel-cabeza">
-          <h2>Registrar tema</h2>
-          <button type="button" class="cerrar-x" @click="cerrarForm">✕</button>
-        </div>
+    <TemaPanel
+      :abierto="mostrandoForm"
+      :tema="editando"
+      :guardando="guardando"
+      :error-servidor="errorForm"
+      @cerrar="cerrarForm"
+      @guardar="guardar"
+    />
 
-        <label class="campo">
-          <span>Título del tema</span>
-          <input v-model="form.titulo" type="text" placeholder="Ej: La oración" />
-        </label>
+    <ConfirmarDialogo
+      :abierto="!!aEliminar"
+      titulo="¿Eliminar este tema?"
+      mensaje="Las visitas que ya usaron este tema se conservan, pero quedarán sin tema. Esta acción no se puede deshacer."
+      :cargando="eliminando"
+      @confirmar="confirmarEliminar"
+      @cancelar="aEliminar = null"
+    />
 
-        <label class="campo">
-          <span>De qué trata</span>
-          <textarea v-model="form.descripcion" rows="4" placeholder="Resumen corto del tema"></textarea>
-        </label>
-
-        <label class="campo">
-          <span>Guía en PDF (opcional)</span>
-          <input type="file" accept="application/pdf" @change="elegirArchivo" />
-        </label>
-
-        <p v-if="error" class="error">{{ error }}</p>
-
-        <div class="panel-botones">
-          <button type="button" class="btn-cerrar" @click="cerrarForm">Cancelar</button>
-          <button type="submit" class="btn-descargar">Guardar</button>
-        </div>
-      </form>
-    </div>
+    <p v-if="aviso" class="aviso" role="status">{{ aviso }}</p>
   </main>
 </template>
 
@@ -243,14 +428,21 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #1d4e9d;
-  color: #fff;
+  padding: 12px 22px;
   border: 0;
   border-radius: 999px;
-  padding: 14px 28px;
-  font-size: 17px;
+  background: #1d4e9d;
+  color: #fff;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+.btn-registrar:hover {
+  background: #0b2f6b;
+}
+.btn-registrar:active {
+  transform: scale(0.97);
 }
 .barra {
   display: flex;
@@ -292,12 +484,18 @@ h1 {
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+  transition: background 0.15s;
+}
+.filtros button:hover:not(.activo) {
+  background: #e6edf9;
 }
 .filtros button.activo {
   background: #0b2f6b;
   color: #fff;
   border-color: #0b2f6b;
 }
+
+/* Tarjetas */
 .temas {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -312,14 +510,20 @@ h1 {
   flex-direction: column;
   gap: 10px;
   cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
 .tema:hover {
+  transform: translateY(-2px);
   border-color: #1d4e9d;
+  box-shadow: 0 6px 16px rgba(29, 78, 157, 0.14);
 }
 .tema-cabeza {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+.tema-cabeza h2 {
+  flex: 1;
 }
 .num {
   width: 34px;
@@ -332,6 +536,22 @@ h1 {
   display: grid;
   place-items: center;
   flex-shrink: 0;
+  transition: background 0.15s;
+}
+.tema:hover .num {
+  background: #f9730c;
+}
+.ir {
+  flex: none;
+  color: #f9730c;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.15s, transform 0.15s;
+}
+.tema:hover .ir,
+.tema:focus-visible .ir {
+  opacity: 1;
+  transform: none;
 }
 h2 {
   margin: 0;
@@ -343,16 +563,80 @@ h2 {
   color: #4f648c;
   line-height: 1.45;
 }
-.uso {
-  margin: 0;
-  font-size: 14px;
-  color: #6b7fa3;
+.etiquetas,
+.panel-etiquetas {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.et-sin {
+  background: #e6edf9;
+  color: #3c5688;
+}
+.et-uso {
+  background: #fff3e6;
+  color: #9a4a08;
+  border: 1px solid #fbd3ad;
+}
+.et-pdf {
+  background: #e6edf9;
+  color: #1d4e9d;
 }
 .vacio {
   grid-column: 1 / -1;
   text-align: center;
   color: #6b7fa3;
 }
+.mensaje {
+  padding: 36px 0;
+  text-align: center;
+  color: #4f648c;
+  margin: 0;
+}
+.mensaje.error {
+  color: #b42318;
+}
+
+/* Paginación */
+.paginacion {
+  display: flex;
+  gap: 8px;
+}
+.paginacion button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #dbe6f9;
+  color: #1d4e9d;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.paginacion button:hover:not(:disabled):not(.activa) {
+  background: #c9daf5;
+}
+.paginacion button.activa {
+  background: #1d4e9d;
+  color: #fff;
+}
+.paginacion button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Panel de detalle */
 .fondo {
   position: fixed;
   inset: 0;
@@ -361,6 +645,7 @@ h2 {
   place-items: center;
   padding: 16px;
   z-index: 50;
+  animation: aparecer 0.2s ease;
 }
 .panel {
   width: 100%;
@@ -374,6 +659,18 @@ h2 {
   gap: 14px;
   max-height: 90vh;
   overflow-y: auto;
+  animation: entrar 0.2s ease;
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
 }
 .panel-cabeza {
   display: flex;
@@ -384,10 +681,12 @@ h2 {
   color: #fff;
   flex: 1;
 }
-.num-claro {
-  background: rgba(255, 255, 255, 0.25);
+.num-naranja {
+  background: #f9730c;
 }
 .cerrar-x {
+  display: grid;
+  place-items: center;
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
   border: 0;
@@ -395,13 +694,17 @@ h2 {
   width: 36px;
   height: 36px;
   cursor: pointer;
-  font-size: 16px;
+  transition: background 0.15s;
 }
-.etiqueta {
+.cerrar-x:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+.etiqueta-panel {
   margin: 0;
   font-size: 13px;
+  font-weight: 700;
   letter-spacing: 0.06em;
-  opacity: 0.8;
+  color: #ffb877;
 }
 .panel-desc {
   margin: 0;
@@ -410,59 +713,77 @@ h2 {
   padding: 16px;
   line-height: 1.5;
 }
-.panel-uso {
+.et-panel {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.panel-login {
   margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 14px;
-  opacity: 0.85;
+}
+.enlace-login {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
 }
 .panel-botones {
   display: flex;
-  justify-content: flex-end;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
+  margin-top: 4px;
 }
-.btn-descargar {
-  background: #f9730c;
-  color: #fff;
-  text-decoration: none;
-  border: 0;
+.btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border: 1px solid transparent;
   border-radius: 999px;
-  padding: 12px 24px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
 }
-.btn-cerrar {
-  background: transparent;
+.btn:active {
+  transform: scale(0.97);
+}
+.btn-descargar {
+  flex: 1 1 100%;
+  background: #f9730c;
+  border-color: #f9730c;
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  border-radius: 999px;
-  padding: 12px 24px;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
 }
-.campo {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-weight: 600;
-  font-size: 14px;
+.btn-descargar:hover:not(:disabled) {
+  background: #d95f00;
+  border-color: #d95f00;
 }
-.campo input[type='text'],
-.campo textarea {
-  border: 0;
-  border-radius: 14px;
-  padding: 12px 16px;
-  font-size: 16px;
-  font-family: inherit;
-  color: #0b2f6b;
+.btn-descargar:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.btn-editar {
   background: #fff;
-  resize: vertical;
+  border-color: #fff;
+  color: #1d4e9d;
 }
-.campo input[type='file'] {
-  font-size: 14px;
+.btn-editar:hover {
+  background: #dbe6f9;
+  border-color: #dbe6f9;
+}
+.btn-eliminar {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.65);
   color: #fff;
+}
+.btn-eliminar:hover {
+  background: #fdecea;
+  border-color: #fdecea;
+  color: #b42318;
 }
 .error {
   margin: 0;
@@ -471,6 +792,28 @@ h2 {
   border-radius: 8px;
   padding: 10px 12px;
   font-size: 14px;
+}
+.aviso {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  z-index: 1300;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 11px 22px;
+  border-radius: 999px;
+  background: #0b2f6b;
+  color: #fff;
+  font-weight: 600;
+}
+button:focus-visible,
+.tema:focus-visible,
+.enlace-login:focus-visible {
+  outline: 3px solid #f9730c;
+  outline-offset: 2px;
+}
+.buscador input:focus-visible {
+  outline: 0;
 }
 @media (max-width: 768px) {
   .temas {
