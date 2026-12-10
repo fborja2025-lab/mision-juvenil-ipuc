@@ -18,7 +18,7 @@ const router = createRouter({
       component: () => import('../views/EnsenarView.vue'),
       meta: { publica: true },
     },
-    { path: '/stats', component: Pendiente('Stats') },
+    { path: '/stats', component: () => import('../views/StatsView.vue') },
     { path: '/perfil', component: () => import('../views/PerfilView.vue') },
     {
       path: '/login',
