@@ -1,0 +1,30 @@
+/* Barra de desplazamiento sutil */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c4d3ee;
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #1d4e9d;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+/* Firefox: no permite redondear el control, pero sí delgado y con los mismos colores */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #c4d3ee transparent;
+  }
+}
