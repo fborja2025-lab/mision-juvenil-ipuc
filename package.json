@@ -12,6 +12,7 @@
     "@fontsource-variable/source-sans-3": "^5.3.1",
     "@lucide/vue": "^1.0.0",
     "@supabase/supabase-js": "^2.120.0",
+    "exceljs": "^4.4.0",
     "pinia": "^3.0.0",
     "vue": "^3.5.0",
     "vue-router": "^5.0.0"
