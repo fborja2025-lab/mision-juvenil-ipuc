@@ -1,25 +1,17 @@
 <script setup>
 import {
-  Home, CheckSquare, CalendarDays, Users, BookOpen, TrendingUp, User,
+  Home, CheckSquare, Users, BookOpen, TrendingUp, User, LogOut,
 } from '@lucide/vue'
 import logo from '../assets/logo.png'
 
 import { useRouter } from 'vue-router'
-import { LogOut } from '@lucide/vue'
 import { sesion, cerrarSesion } from '../services/sesion'
-import { ref, watch, nextTick } from 'vue'
+import { ref } from 'vue'
+import ConfirmarDialogo from './ConfirmarDialogo.vue'
 
 const router = useRouter()
 
 const confirmando = ref(false)
-const botonCancelar = ref(null)
-
-watch(confirmando, async (abierto) => {
-  if (abierto) {
-    await nextTick()
-    botonCancelar.value?.focus()
-  }
-})
 
 async function salir() {
   confirmando.value = false
@@ -34,7 +26,6 @@ const enlaces = [
   { to: '/ensenar', texto: 'Enseñar', icono: BookOpen },
   { to: '/stats',   texto: 'Stats',   icono: TrendingUp },
 ]
-
 </script>
 
 <template>
@@ -72,25 +63,17 @@ const enlaces = [
     </div>
   </header>
 
-    <Teleport to="body">
-    <div
-      v-if="confirmando"
-      class="salir-fondo"
-      @click.self="confirmando = false"
-      @keydown.esc="confirmando = false"
-    >
-      <div class="salir-modal" role="dialog" aria-modal="true" aria-labelledby="salir-titulo">
-        <h2 id="salir-titulo">¿Listo para irte?</h2>
-        <p>Aquí te esperamos cuando quieras volver.</p>
-        <div class="salir-acciones">
-          <button ref="botonCancelar" type="button" class="salir-cancelar" @click="confirmando = false">
-            Quedarme
-          </button>
-          <button type="button" class="salir-confirmar" @click="salir">Cerrar sesión</button>
-        </div>
-      </div>
-    </div>
-  </Teleport>
+  <ConfirmarDialogo
+    :abierto="confirmando"
+    titulo="¿Listo para irte?"
+    mensaje="Aquí te esperamos cuando quieras volver."
+    texto-confirmar="Cerrar sesión"
+    texto-cancelar="Quedarme"
+    tono="aviso"
+    :icono="LogOut"
+    @confirmar="salir"
+    @cancelar="confirmando = false"
+  />
 </template>
 
 <style scoped>
@@ -176,52 +159,6 @@ const enlaces = [
 .logo:focus-visible {
   outline: 3px solid #f9730c;
   outline-offset: 2px;
-}
-
-.salir-fondo {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(11, 47, 107, .55);
-}
-.salir-modal {
-  width: 100%;
-  max-width: 360px;
-  padding: 28px;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 20px 50px rgba(11, 47, 107, .35);
-}
-.salir-modal h2 { margin: 0 0 8px; color: #0b2f6b; font-size: 1.3rem; }
-.salir-modal p { margin: 0 0 22px; color: #4a5f86; }
-.salir-acciones { display: flex; gap: 12px; }
-.salir-acciones button {
-  flex: 1;
-  padding: 12px;
-  border-radius: 999px;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.salir-cancelar { border: 1px solid #c9d5ea; background: #fff; color: #0b2f6b; }
-.salir-confirmar { border: 0; background: #f9730c; color: #fff; }
-.salir-acciones button:focus-visible { outline: 3px solid #1d4e9d; outline-offset: 2px; }
-
-.salir-acciones button {
-  transition: background .15s, border-color .15s, transform .15s;
-}
-.salir-cancelar:hover {
-  background: #eef3fb;
-  border-color: #1d4e9d;
-}
-.salir-confirmar:hover {
-  background: #d95f00;
-}
-.salir-acciones button:active {
-  transform: scale(.97);
 }
 
 /* Celular: el menú pasa abajo */
