@@ -11,6 +11,7 @@ import {
 } from '@lucide/vue'
 import VisitaFila from '../components/VisitaFila.vue'
 import VisitaPanel from '../components/VisitaPanel.vue'
+import VisitaDetalle from '../components/VisitaDetalle.vue'
 import ConfirmarDialogo from '../components/ConfirmarDialogo.vue'
 import { ORDEN } from '../utils/estados'
 import { normalizarTexto } from '../utils/validaciones'
@@ -47,6 +48,9 @@ const visitaEditando = ref(null)
 const personaInicialId = ref('')
 const guardando = ref(false)
 const errorGuardar = ref('')
+
+const detalleAbierto = ref(false)
+const visitaDetalle = ref(null)
 
 const aEliminar = ref(null)
 const eliminando = ref(false)
@@ -230,6 +234,22 @@ function abrirEditar(visita) {
   panelAbierto.value = true
 }
 
+// Detalle de una visita (hoja que sube desde abajo en el celular)
+function abrirDetalle(visita) {
+  visitaDetalle.value = visita
+  detalleAbierto.value = true
+}
+
+function editarDesdeDetalle(visita) {
+  detalleAbierto.value = false
+  abrirEditar(visita)
+}
+
+function eliminarDesdeDetalle(visita) {
+  detalleAbierto.value = false
+  aEliminar.value = visita
+}
+
 async function guardar(datos) {
   guardando.value = true
   errorGuardar.value = ''
@@ -278,15 +298,8 @@ async function confirmarEliminar() {
   }
 }
 
-const fondoAnterior = ref('')
-onMounted(() => {
-  // Fondo azul claro de la pantalla; se restaura al salir.
-  fondoAnterior.value = document.body.style.backgroundColor
-  document.body.style.backgroundColor = '#eef3fc'
-  cargar()
-})
+onMounted(cargar)
 onBeforeUnmount(() => {
-  document.body.style.backgroundColor = fondoAnterior.value
   clearTimeout(temporizadorAviso)
 })
 </script>
@@ -329,8 +342,17 @@ onBeforeUnmount(() => {
           }}
         </p>
       </div>
-      <button type="button" class="alerta-boton" @click="verPendientes = !verPendientes">
-        {{ verPendientes ? 'Quitar filtro' : 'Ver quiénes' }}
+      <button
+        type="button"
+        class="alerta-boton"
+        :aria-label="verPendientes ? 'Quitar filtro' : 'Ver quiénes'"
+        @click="verPendientes = !verPendientes"
+      >
+        <template v-if="verPendientes">Quitar filtro</template>
+        <template v-else>
+          <span class="solo-escritorio">Ver quiénes</span>
+          <ChevronRight class="solo-movil" :size="20" aria-hidden="true" />
+        </template>
       </button>
     </section>
 
@@ -381,6 +403,7 @@ onBeforeUnmount(() => {
           <VisitaFila
             :visita="visita"
             :puede-eliminar="esAdmin"
+            @ver="abrirDetalle"
             @editar="abrirEditar"
             @eliminar="aEliminar = $event"
             @registrar="abrirNueva($event.personaId)"
@@ -418,6 +441,10 @@ onBeforeUnmount(() => {
       </nav>
     </template>
 
+    <button type="button" class="fab" aria-label="Registrar visita" @click="abrirNueva()">
+      <Plus :size="28" aria-hidden="true" />
+    </button>
+
     <VisitaPanel
       :abierto="panelAbierto"
       :visita="visitaEditando"
@@ -430,6 +457,15 @@ onBeforeUnmount(() => {
       :error-servidor="errorGuardar"
       @cerrar="panelAbierto = false"
       @guardar="guardar"
+    />
+
+    <VisitaDetalle
+      :abierto="detalleAbierto"
+      :visita="visitaDetalle"
+      :puede-eliminar="esAdmin"
+      @cerrar="detalleAbierto = false"
+      @editar="editarDesdeDetalle"
+      @eliminar="eliminarDesdeDetalle"
     />
 
     <ConfirmarDialogo
@@ -507,6 +543,31 @@ onBeforeUnmount(() => {
   transform: scale(0.97);
 }
 
+/* Botón redondo flotante: solo se ve en el celular */
+.fab {
+  display: none;
+  position: fixed;
+  right: 20px;
+  bottom: 96px;
+  z-index: 900;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #1d4e9d;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(11, 47, 107, 0.35);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+.fab:hover {
+  background: #0b2f6b;
+}
+.fab:active {
+  transform: scale(0.94);
+}
+
 .alerta {
   display: flex;
   align-items: center;
@@ -550,6 +611,8 @@ onBeforeUnmount(() => {
   font-size: 0.9rem;
 }
 .alerta-boton {
+  display: inline-flex;
+  align-items: center;
   padding: 6px 4px;
   border: 0;
   background: transparent;
@@ -562,6 +625,9 @@ onBeforeUnmount(() => {
 .alerta-boton:hover {
   text-decoration: underline;
 }
+.solo-movil {
+  display: none;
+}
 
 .buscador {
   display: flex;
@@ -572,6 +638,7 @@ onBeforeUnmount(() => {
   border: 1px solid #c9d5ea;
   border-radius: 999px;
   background: #fff;
+  box-shadow: 0 2px 8px rgba(11, 47, 107, 0.06);
   color: #1d4e9d;
 }
 .buscador:focus-within {
@@ -603,6 +670,7 @@ onBeforeUnmount(() => {
   color: #0b2f6b;
   font-size: 0.95rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 .filtros button:hover {
@@ -720,9 +788,9 @@ button:focus-visible {
   outline: 0;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 768px) {
   .visitas {
-    padding: 20px 16px 40px;
+    padding: 20px 16px 120px;
   }
   .titulos h1 {
     font-size: 1.6rem;
@@ -730,8 +798,51 @@ button:focus-visible {
   .encabezado-tabla {
     display: none;
   }
+
+  /* En el celular se usa el botón redondo flotante */
+  .registrar {
+    display: none;
+  }
+  .fab {
+    display: grid;
+  }
+
+  /* Aviso de personas sin visita: una sola fila con flechita */
   .alerta {
-    flex-wrap: wrap;
+    gap: 12px;
+    padding: 10px 12px 10px 10px;
+  }
+  .alerta-linea {
+    display: none;
+  }
+  .alerta-titulo {
+    font-size: 0.95rem;
+  }
+  .solo-escritorio {
+    display: none;
+  }
+  .solo-movil {
+    display: block;
+  }
+
+  /* Filtros en una sola fila que se desliza. Llegan hasta el borde de la
+     pantalla, así el siguiente filtro se ve cortado y se nota que se corre. */
+  .filtros {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-left: -16px;
+    margin-right: -16px;
+    padding: 2px 16px 6px;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 16px;
+    scrollbar-width: none;
+  }
+  .filtros::-webkit-scrollbar {
+    display: none;
+  }
+  .filtros button {
+    flex: none;
+    scroll-snap-align: start;
   }
 }
 </style>

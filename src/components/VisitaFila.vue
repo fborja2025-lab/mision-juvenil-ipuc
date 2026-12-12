@@ -10,6 +10,9 @@ import {
   CircleCheck,
   Star,
   Heart,
+  ChevronRight,
+  Home,
+  MapPin,
 } from '@lucide/vue'
 import { ESTADOS } from '../utils/estados'
 import { formatearFecha } from '../utils/fechas'
@@ -20,9 +23,11 @@ const props = defineProps({
   visita: { type: Object, required: true },
   puedeEliminar: { type: Boolean, default: false },
 })
-const emit = defineEmits(['editar', 'eliminar', 'registrar'])
+const emit = defineEmits(['editar', 'eliminar', 'registrar', 'ver'])
 
 const ICONOS = { simpatizante: CircleCheck, convertido: CircleCheck, reconciliado: Heart, bautizado: Star }
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const DIAS_RECIENTE = 3
 
 const menuAbierto = ref(false)
 const raiz = ref(null)
@@ -43,6 +48,44 @@ const detalle = computed(() => {
   if (v.hechaPorNombre) partes.push(`Hecha por ${v.hechaPorNombre}`)
   return partes.join(' · ') || 'Sin más detalles'
 })
+
+const iconoLugar = computed(() => (/casa/i.test(props.visita.lugar ?? '') ? Home : MapPin))
+
+// Convierte '2026-12-09' en una fecha local (sin desfase de zona horaria)
+function aFecha(texto) {
+  const [anio, mes, dia] = texto.split('-').map(Number)
+  return new Date(anio, mes - 1, dia)
+}
+
+const diasDesde = computed(() => {
+  if (!props.visita.fecha) return null
+  const hoy = new Date()
+  const inicioHoy = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())
+  return Math.floor((inicioHoy - aFecha(props.visita.fecha)) / 86400000)
+})
+
+const fechaCorta = computed(() => {
+  if (!props.visita.fecha) return '—'
+  const fecha = aFecha(props.visita.fecha)
+  const base = `${fecha.getDate()} ${MESES[fecha.getMonth()]}`
+  return fecha.getFullYear() === new Date().getFullYear() ? base : `${base} ${fecha.getFullYear()}`
+})
+
+const haceTexto = computed(() => {
+  const dias = diasDesde.value
+  if (dias === null) return 'Sin visitas'
+  if (dias <= 0) return 'Hoy'
+  if (dias === 1) return 'Ayer'
+  return `Hace ${dias} días`
+})
+
+const reciente = computed(
+  () => !props.visita.pendiente && diasDesde.value !== null && diasDesde.value <= DIAS_RECIENTE,
+)
+
+function tocarEnMovil() {
+  emit(props.visita.pendiente ? 'registrar' : 'ver', props.visita)
+}
 
 function clicFuera(evento) {
   if (raiz.value && !raiz.value.contains(evento.target)) menuAbierto.value = false
@@ -67,12 +110,21 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="raiz" class="fila">
+  <div ref="raiz" class="fila" :class="{ reciente }">
     <div class="persona">
       <span class="avatar" aria-hidden="true">{{ iniciales }}</span>
       <div class="datos">
         <p class="nombre">{{ visita.personaNombre }}</p>
-        <p class="detalle">{{ detalle }}</p>
+        <p class="detalle">
+          <component
+            :is="iconoLugar"
+            v-if="!visita.pendiente && visita.lugar"
+            class="icono-lugar"
+            :size="14"
+            aria-hidden="true"
+          />
+          <span>{{ detalle }}</span>
+        </p>
       </div>
     </div>
 
@@ -91,6 +143,12 @@ onBeforeUnmount(() => {
     </span>
 
     <span class="fecha">{{ visita.fecha ? formatearFecha(visita.fecha) : '—' }}</span>
+
+    <div class="fecha-movil" :class="{ atrasada: visita.pendiente }">
+      <span class="dia">{{ fechaCorta }}</span>
+      <span class="hace">{{ haceTexto }}</span>
+    </div>
+    <ChevronRight class="flecha" :size="20" aria-hidden="true" />
 
     <div class="menu-contenedor">
       <button
@@ -124,11 +182,23 @@ onBeforeUnmount(() => {
         </template>
       </div>
     </div>
+
+    <button
+      type="button"
+      class="tocar-movil"
+      :aria-label="
+        visita.pendiente
+          ? `Registrar visita a ${visita.personaNombre}`
+          : `Ver la visita de ${visita.personaNombre}`
+      "
+      @click="tocarEnMovil"
+    ></button>
   </div>
 </template>
 
 <style scoped>
 .fila {
+  position: relative;
   display: grid;
   grid-template-columns: var(--columnas-visitas);
   align-items: center;
@@ -166,12 +236,24 @@ onBeforeUnmount(() => {
   font-weight: 700;
 }
 .detalle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
   margin: 2px 0 0;
-  overflow: hidden;
   color: #4a5f86;
   font-size: 0.88rem;
+}
+.detalle span {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.icono-lugar {
+  display: none;
+  flex: none;
+  color: #1d4e9d;
 }
 
 .insignia {
@@ -217,6 +299,13 @@ onBeforeUnmount(() => {
   font-size: 0.92rem;
 }
 
+/* Solo se ven en el celular */
+.fecha-movil,
+.flecha,
+.tocar-movil {
+  display: none;
+}
+
 .menu-contenedor {
   position: relative;
 }
@@ -235,7 +324,8 @@ onBeforeUnmount(() => {
   background: #d3e0f6;
 }
 .menu-boton:focus-visible,
-.menu button:focus-visible {
+.menu button:focus-visible,
+.tocar-movil:focus-visible {
   outline: 3px solid #f9730c;
   outline-offset: 2px;
 }
@@ -276,14 +366,71 @@ onBeforeUnmount(() => {
   background: #fdecea;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 768px) {
   .fila {
-    grid-template-columns: minmax(0, 1fr) 36px;
+    grid-template-columns: minmax(0, 1fr) auto 20px;
+    gap: 10px;
+    padding: 12px 12px 12px 14px;
+    box-shadow: 0 2px 10px rgba(11, 47, 107, 0.06);
   }
   .insignia,
   .tema,
-  .fecha {
+  .fecha,
+  .menu-contenedor {
     display: none;
+  }
+  .avatar {
+    width: 48px;
+    height: 48px;
+  }
+  .fila.reciente .avatar {
+    background: #f9730c;
+    color: #fff;
+  }
+  .icono-lugar {
+    display: block;
+  }
+
+  .fecha-movil {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 78px;
+    padding-left: 12px;
+    border-left: 1px solid #e3ebf8;
+    text-align: right;
+  }
+  .fecha-movil .dia {
+    color: #0b2f6b;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+  .fecha-movil .hace {
+    color: #6b7c99;
+    font-size: 0.85rem;
+  }
+  .fila.reciente .fecha-movil .hace,
+  .fecha-movil.atrasada .hace {
+    color: #c2570a;
+    font-weight: 600;
+  }
+
+  .flecha {
+    display: block;
+    color: #1d4e9d;
+  }
+
+  /* Botón invisible que cubre toda la tarjeta */
+  .tocar-movil {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    cursor: pointer;
   }
 }
 </style>
