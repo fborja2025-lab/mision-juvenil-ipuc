@@ -227,6 +227,10 @@ onMounted(cargar)
       </nav>
     </template>
 
+    <button type="button" class="fab" aria-label="Registrar persona" @click="abrirNuevo">
+      <Plus :size="28" aria-hidden="true" />
+    </button>
+
     <PersonaPanel
       :abierto="panelAbierto"
       :persona="personaEditando"
@@ -311,6 +315,31 @@ onMounted(cargar)
   transform: scale(0.97);
 }
 
+/* Botón redondo flotante: solo se ve en el celular */
+.fab {
+  display: none;
+  position: fixed;
+  right: 20px;
+  bottom: 96px;
+  z-index: 900;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #1d4e9d;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(11, 47, 107, 0.35);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+.fab:hover {
+  background: #0b2f6b;
+}
+.fab:active {
+  transform: scale(0.94);
+}
+
 .buscador {
   display: flex;
   align-items: center;
@@ -319,6 +348,8 @@ onMounted(cargar)
   padding: 0 18px;
   border: 1px solid #c9d5ea;
   border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(11, 47, 107, 0.06);
   color: #1d4e9d;
 }
 .buscador:focus-within {
@@ -350,6 +381,7 @@ onMounted(cargar)
   color: #0b2f6b;
   font-size: 0.95rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 .filtros button:hover {
@@ -433,10 +465,38 @@ button:focus-visible {
 
 @media (max-width: 600px) {
   .simpa {
-    padding: 20px 16px 40px;
+    padding: 20px 16px 120px;
   }
   .titulos h1 {
     font-size: 1.6rem;
+  }
+
+  /* En el celular se usa el botón redondo flotante */
+  .registrar {
+    display: none;
+  }
+  .fab {
+    display: grid;
+  }
+
+  /* Filtros en una sola fila que se desliza. Llegan hasta el borde de la
+     pantalla, así el siguiente filtro se ve cortado y se nota que se corre. */
+  .filtros {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-left: -16px;
+    margin-right: -16px;
+    padding: 2px 16px 6px;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 16px;
+    scrollbar-width: none;
+  }
+  .filtros::-webkit-scrollbar {
+    display: none;
+  }
+  .filtros button {
+    flex: none;
+    scroll-snap-align: start;
   }
 }
 </style>

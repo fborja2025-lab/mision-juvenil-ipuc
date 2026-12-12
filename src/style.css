@@ -28,3 +28,8 @@
     scrollbar-color: #c4d3ee transparent;
   }
 }
+
+/* Fondo azul claro para todas las pantallas */
+body {
+  background-color: #eef3fc;
+}
