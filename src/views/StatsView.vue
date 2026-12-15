@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import {
   TrendingUp,
   Users,
@@ -39,6 +39,7 @@ const aviso = ref('')
 let temporizadorAviso
 let fondoAnterior = ''
 const raizMenu = ref(null)
+const scrollGrafica = ref(null)
 const barraAbierta = ref(null) // índice de la barra con el globo abierto (para pantallas táctiles)
 const MAX_GLOBO = 6
 
@@ -55,6 +56,22 @@ function resumenBarra(b) {
 
 const stats = computed(() =>
   calcularStats({ personas: personas.value, visitas: visitas.value, periodo: periodo.value }),
+)
+const barraSeleccionada = computed(() =>
+  barraAbierta.value === null ? null : stats.value.barras[barraAbierta.value] ?? null,
+)
+const unidadPlural = computed(() => (stats.value.unidad === 'semana' ? 'semanas' : 'meses'))
+
+// En celular la gráfica se desliza dentro de su tarjeta y arranca en lo más reciente (a la derecha).
+watch(
+  () => [cargando.value, periodo.value],
+  async () => {
+    barraAbierta.value = null
+    await nextTick()
+    const el = scrollGrafica.value
+    if (el) el.scrollLeft = el.scrollWidth
+  },
+  { flush: 'post' },
 )
 const periodoEtiqueta = computed(() => etiquetaPeriodo(periodo.value))
 const totalEstados = computed(() => stats.value.estados.reduce((s, e) => s + e.total, 0))
@@ -87,7 +104,7 @@ async function cargar() {
 
 function cerrarMenuFuera(e) {
   if (menuAbierto.value && raizMenu.value && !raizMenu.value.contains(e.target)) menuAbierto.value = false
-  if (!e.target.closest?.('.col')) barraAbierta.value = null
+  if (!e.target.closest?.('.col, .detalle-barra')) barraAbierta.value = null
 }
 
 onMounted(() => {
@@ -151,34 +168,42 @@ async function descargarDatos() {
         <button
           type="button"
           class="btn-informe"
+          :class="{ ocupado: generandoExcel }"
           aria-haspopup="menu"
+          aria-label="Descargar informe"
           :aria-expanded="menuAbierto"
           :disabled="cargando || !!errorCarga"
           @click="menuAbierto = !menuAbierto"
           @keydown.esc="menuAbierto = false"
         >
           <Download :size="18" aria-hidden="true" />
-          {{ generandoExcel ? 'Generando…' : 'Descargar informe' }}
-          <ChevronDown :size="18" aria-hidden="true" />
+          <span class="txt">{{ generandoExcel ? 'Generando…' : 'Descargar informe' }}</span>
+          <ChevronDown class="chev" :size="18" aria-hidden="true" />
         </button>
-        <div v-if="menuAbierto" class="menu" role="menu" @keydown.esc="menuAbierto = false">
-          <button type="button" role="menuitem" class="op op-pdf" @click="descargarInforme">
-            <span class="oi"><FileText :size="20" aria-hidden="true" /></span>
-            <span class="tx">
-              <b>Informe en PDF</b>
-              <small>Resumen completo del periodo, listo para compartir o imprimir</small>
-            </span>
-            <ArrowRight class="ir" :size="18" aria-hidden="true" />
-          </button>
-          <button type="button" role="menuitem" class="op op-xls" @click="descargarDatos">
-            <span class="oi"><FileSpreadsheet :size="20" aria-hidden="true" /></span>
-            <span class="tx">
-              <b>Datos en Excel</b>
-              <small>Visitas, personas y temas del periodo, para filtrar y analizar</small>
-            </span>
-            <ArrowRight class="ir" :size="18" aria-hidden="true" />
-          </button>
-        </div>
+        <Transition name="velo">
+          <div v-if="menuAbierto" class="menu-velo" @click="menuAbierto = false"></div>
+        </Transition>
+        <Transition name="hoja">
+          <div v-if="menuAbierto" class="menu" role="menu" @keydown.esc="menuAbierto = false">
+            <p class="menu-titulo">Descargar informe</p>
+            <button type="button" role="menuitem" class="op op-pdf" @click="descargarInforme">
+              <span class="oi"><FileText :size="20" aria-hidden="true" /></span>
+              <span class="tx">
+                <b>Informe en PDF</b>
+                <small>Resumen completo del periodo, listo para compartir o imprimir</small>
+              </span>
+              <ArrowRight class="ir" :size="18" aria-hidden="true" />
+            </button>
+            <button type="button" role="menuitem" class="op op-xls" @click="descargarDatos">
+              <span class="oi"><FileSpreadsheet :size="20" aria-hidden="true" /></span>
+              <span class="tx">
+                <b>Datos en Excel</b>
+                <small>Visitas, personas y temas del periodo, para filtrar y analizar</small>
+              </span>
+              <ArrowRight class="ir" :size="18" aria-hidden="true" />
+            </button>
+          </div>
+        </Transition>
       </div>
     </header>
 
@@ -227,9 +252,14 @@ async function descargarDatos() {
 
       <section class="tarjeta">
         <h2><CalendarRange :size="17" aria-hidden="true" /> Visitas por {{ stats.unidad }}</h2>
-        <p class="sub">La {{ stats.unidad === 'semana' ? 'semana' : 'mes' }} actual va en naranja</p>
+        <p class="sub">
+          <span class="sub-pc">La {{ stats.unidad === 'semana' ? 'semana' : 'mes' }} actual va en naranja</span>
+          <span class="sub-movil">Desliza para ver {{ unidadPlural }} anteriores</span>
+        </p>
         <p v-if="!stats.barras.length" class="vacio">No hay visitas en este periodo.</p>
         <template v-else>
+          <div ref="scrollGrafica" class="grafica">
+          <div class="grafica-in" :style="{ '--n': stats.barras.length }">
           <div
             class="barras"
             role="group"
@@ -265,6 +295,27 @@ async function descargarDatos() {
           </div>
           <div class="etiquetas" aria-hidden="true">
             <span v-for="b in stats.barras" :key="b.inicio">{{ b.etiqueta }}</span>
+          </div>
+          </div>
+          </div>
+
+          <!-- Celular: el detalle de la barra tocada se muestra bajo la gráfica -->
+          <div v-if="barraSeleccionada" class="detalle-barra" role="status">
+            <div class="g-titulo">
+              {{ barraSeleccionada.rango }}
+              <span>{{ barraSeleccionada.total }} {{ barraSeleccionada.total === 1 ? 'visita' : 'visitas' }}</span>
+            </div>
+            <p v-if="!barraSeleccionada.total" class="g-vacio">
+              {{ barraSeleccionada.actual ? `Aún sin visitas ${stats.unidad === 'semana' ? 'esta semana' : 'este mes'}` : 'Sin visitas' }}
+            </p>
+            <template v-else>
+              <div v-for="v in barraSeleccionada.visitas.slice(0, MAX_GLOBO)" :key="v.id" class="g-fila">
+                <span>{{ v.personaNombre }}</span><i>{{ etiquetaCorta(v.fecha) }}</i>
+              </div>
+              <p v-if="barraSeleccionada.visitas.length > MAX_GLOBO" class="g-mas">
+                y {{ barraSeleccionada.visitas.length - MAX_GLOBO }} más
+              </p>
+            </template>
           </div>
         </template>
       </section>
@@ -326,8 +377,15 @@ async function descargarDatos() {
     <!-- Personas sin visita -->
     <div v-if="verSinVisita" class="fondo" @click.self="verSinVisita = false" @keydown.esc="verSinVisita = false">
       <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sv-titulo">
+        <span class="tirador" aria-hidden="true"></span>
         <div class="panel-cabeza">
-          <h2 id="sv-titulo">Sin visita hace más de 30 días</h2>
+          <div class="panel-titulos">
+            <h2 id="sv-titulo">Sin visita hace más de 30 días</h2>
+            <p class="panel-sub">
+              {{ stats.sinVisita.length }}
+              {{ stats.sinVisita.length === 1 ? 'persona necesita' : 'personas necesitan' }} una visita
+            </p>
+          </div>
           <button type="button" class="cerrar-x" aria-label="Cerrar" @click="verSinVisita = false">
             <X :size="18" aria-hidden="true" />
           </button>
@@ -385,10 +443,13 @@ h1 {
   margin: 0;
   font-size: 2.25rem;
   line-height: 1.1;
+  color: #0b2f6b;
+  font-family: inherit;
 }
 .titulo-bloque p {
   margin: 4px 0 0;
   color: #4f648c;
+  font-family: inherit;
 }
 
 /* Botón y menú de descarga */
@@ -418,6 +479,10 @@ h1 {
 .btn-informe:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+.menu-velo,
+.menu-titulo {
+  display: none;
 }
 .menu {
   position: absolute;
@@ -613,11 +678,17 @@ h1 {
   gap: 8px;
   margin: 0;
   font-size: 1.1rem;
+  color: #0b2f6b;
+  font-family: inherit;
 }
 .sub {
   margin: 2px 0 14px;
   font-size: 0.85rem;
   color: #4f648c;
+}
+.sub-movil,
+.detalle-barra {
+  display: none;
 }
 .vacio {
   margin: 0;
@@ -895,6 +966,7 @@ h1 {
   background: rgba(11, 47, 107, 0.45);
 }
 .panel {
+  box-sizing: border-box;
   width: 100%;
   max-width: 520px;
   max-height: 80vh;
@@ -911,10 +983,22 @@ h1 {
   align-items: center;
   gap: 12px;
 }
-.panel-cabeza h2 {
+.panel-titulos {
   flex: 1;
+  min-width: 0;
+}
+.panel-cabeza h2 {
   margin: 0;
   font-size: 1.2rem;
+  line-height: 1.2;
+}
+.panel-sub {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.tirador {
+  display: none;
 }
 .cerrar-x {
   width: 36px;
@@ -992,12 +1076,262 @@ button:focus-visible {
     grid-template-columns: 1fr;
   }
 }
-@media (max-width: 560px) {
+
+/* Celular */
+@media (max-width: 640px) {
   .stats {
-    padding: 20px 16px 40px;
+    padding: 16px 16px 32px;
+    overflow-x: clip;
+  }
+  .tarjeta,
+  .kpi {
+    min-width: 0;
+  }
+
+  /* Encabezado: título a la izquierda, botón redondo a la derecha */
+  .encabezado {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .titulo-bloque {
+    flex: 1;
+    min-width: 0;
+    gap: 12px;
+  }
+  .icono {
+    width: 52px;
+    height: 52px;
+    flex: none;
   }
   h1 {
-    font-size: 1.8rem;
+    font-size: 1.7rem;
+  }
+  .titulo-bloque p {
+    margin-top: 2px;
+    font-size: 0.85rem;
+    line-height: 1.3;
+  }
+  .btn-informe {
+    width: 52px;
+    height: 52px;
+    flex: none;
+    justify-content: center;
+    padding: 0;
+  }
+  .btn-informe .txt,
+  .btn-informe .chev {
+    display: none;
+  }
+  .btn-informe.ocupado {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  /* Panel "Sin visita": hoja desde abajo */
+  .fondo {
+    align-items: end;
+    justify-items: stretch;
+    padding: 0;
+  }
+  .panel {
+    max-width: none;
+    max-height: 80vh;
+    gap: 12px;
+    padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 26px 26px 0 0;
+    animation: subir 0.25s ease;
+  }
+  .tirador {
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 0 auto 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.35);
+  }
+  @keyframes subir {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  .lista-sv li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+  }
+  .lista-sv .ultima {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .lista-sv .estado {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  /* Opciones de descarga: hoja desde abajo */
+  .menu-velo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1190;
+    background: rgba(11, 47, 107, 0.55);
+  }
+  .menu {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 1200;
+    width: auto;
+    max-width: none;
+    gap: 8px;
+    padding: 30px 16px calc(18px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 26px 26px 0 0;
+    box-shadow: 0 -10px 40px rgba(11, 47, 107, 0.25);
+  }
+  .menu::before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: #c9d6ec;
+    transform: translateX(-50%);
+  }
+  .menu-titulo {
+    display: block;
+    margin: 0 4px 4px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0b2f6b;
+    font-family: inherit;
+  }
+  .op {
+    padding: 14px;
+    gap: 14px;
+    border-radius: 18px;
+  }
+  .op .ir {
+    display: none;
+  }
+  .op-pdf {
+    background: #fff3e6;
+    border-color: #fbd3ad;
+  }
+  .op-pdf .oi {
+    background: #f9730c;
+    color: #fff;
+  }
+  .op .tx b {
+    font-size: 1rem;
+  }
+  .op .tx small {
+    font-size: 0.85rem;
+  }
+  .velo-enter-active,
+  .velo-leave-active {
+    transition: opacity 0.2s ease;
+  }
+  .velo-enter-from,
+  .velo-leave-to {
+    opacity: 0;
+  }
+  .hoja-enter-active,
+  .hoja-leave-active {
+    transition: transform 0.25s ease;
+  }
+  .hoja-enter-from,
+  .hoja-leave-to {
+    transform: translateY(100%);
+  }
+
+  /* Periodos: una fila que se desliza, con el borde derecho difuminado */
+  .periodos {
+    flex-wrap: nowrap;
+    margin: 16px -16px 14px;
+    padding: 2px 16px 2px 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  }
+  .periodos::-webkit-scrollbar {
+    display: none;
+  }
+  .periodos::after {
+    content: '';
+    flex: none;
+    width: 28px;
+  }
+  .periodos button {
+    flex: none;
+    white-space: nowrap;
+    padding: 9px 16px;
+  }
+
+  /* Indicadores más compactos */
+  .kpis {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    padding: 12px 14px;
+    border-radius: 16px;
+  }
+  .kpi .et {
+    font-size: 0.8rem;
+  }
+  .kpi b {
+    font-size: 1.7rem;
+  }
+  .kpi small,
+  .ver {
+    font-size: 0.8rem;
+  }
+
+  /* Gráfica: se desliza dentro de la tarjeta */
+  .tarjeta {
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .sub-pc {
+    display: none;
+  }
+  .sub-movil {
+    display: inline;
+  }
+  .grafica {
+    margin: 0 -16px;
+    padding: 0 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .grafica::-webkit-scrollbar {
+    display: none;
+  }
+  .grafica-in {
+    min-width: calc(var(--n) * 54px);
+  }
+  .barras,
+  .etiquetas {
+    gap: 8px;
+  }
+  .globo {
+    display: none !important;
+  }
+  .detalle-barra {
+    display: block;
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #0b2f6b;
+    color: #fff;
+    font-size: 0.85rem;
+  }
+
+  .leyenda {
+    gap: 8px 16px;
   }
 }
 </style>

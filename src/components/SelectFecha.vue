@@ -259,6 +259,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', clicFuera))
 
 <style scoped>
 .selector {
+  min-width: 0;
   margin-bottom: 16px;
 }
 .personalizado {
@@ -436,6 +437,9 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', clicFuera))
 .nativo {
   display: none;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
   box-sizing: border-box;
   padding: 12px 16px;
   border: 0;
@@ -444,6 +448,17 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', clicFuera))
   color: #0b2f6b;
   font-family: inherit;
   font-size: 1rem;
+  text-align: left;
+  /* Safari de iOS ignora el ancho del campo de fecha si conserva su apariencia nativa */
+  -webkit-appearance: none;
+  appearance: none;
+}
+.nativo::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}
+.nativo::-webkit-datetime-edit {
+  padding: 0;
 }
 .nativo:focus-visible {
   outline: 3px solid #f9730c;

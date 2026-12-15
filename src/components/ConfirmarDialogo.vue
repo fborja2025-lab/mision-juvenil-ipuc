@@ -78,6 +78,7 @@ watch(
   background: rgba(11, 47, 107, 0.55);
 }
 .cd-modal {
+  box-sizing: border-box;
   width: 100%;
   max-width: 380px;
   padding: 28px;
@@ -186,7 +187,7 @@ watch(
   .cd-modal {
     position: relative;
     max-width: none;
-    padding: 30px 22px calc(22px + env(safe-area-inset-bottom));
+    padding: 28px 20px calc(18px + env(safe-area-inset-bottom));
     border-radius: 26px 26px 0 0;
     box-shadow: 0 -10px 40px rgba(11, 47, 107, 0.25);
   }
@@ -202,16 +203,26 @@ watch(
     transform: translateX(-50%);
   }
   .cd-icono {
-    width: 60px;
-    height: 60px;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 10px;
+  }
+  .cd-modal h2 {
+    font-size: 1.2rem;
+  }
+  .cd-modal p {
+    margin-bottom: 18px;
+    font-size: 0.95rem;
   }
   .cd-acciones {
     flex-direction: column-reverse;
-    gap: 10px;
+    gap: 8px;
   }
   .cd-acciones button {
+    flex: none;
     width: 100%;
-    padding: 15px;
+    padding: 12px 16px;
+    font-size: 0.95rem;
   }
   .cd-enter-from .cd-modal,
   .cd-leave-to .cd-modal {

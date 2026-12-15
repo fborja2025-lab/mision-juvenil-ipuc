@@ -313,6 +313,7 @@ async function descargar(tema) {
     <!-- Panel: ver tema -->
     <div v-if="seleccionado" class="fondo" @click.self="cerrar" @keydown.esc="cerrar">
       <div class="panel" role="dialog" aria-modal="true" aria-label="Detalle del tema">
+        <span class="tirador" aria-hidden="true"></span>
         <div class="panel-cabeza">
           <span class="num num-naranja">{{ numero(seleccionado.numero) }}</span>
           <h2>{{ seleccionado.titulo }}</h2>
@@ -648,6 +649,7 @@ h2 {
   animation: aparecer 0.2s ease;
 }
 .panel {
+  box-sizing: border-box;
   width: 100%;
   max-width: 520px;
   background: #1d4e9d;
@@ -660,6 +662,9 @@ h2 {
   max-height: 90vh;
   overflow-y: auto;
   animation: entrar 0.2s ease;
+}
+.tirador {
+  display: none;
 }
 @keyframes aparecer {
   from {
@@ -816,6 +821,32 @@ button:focus-visible,
   outline: 0;
 }
 @media (max-width: 768px) {
+  .fondo {
+    align-items: end;
+    justify-items: stretch;
+    padding: 0;
+  }
+  .panel {
+    max-width: none;
+    max-height: 85vh;
+    border-radius: 28px 28px 0 0;
+    padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    animation: subir 0.25s ease;
+  }
+  .tirador {
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.35);
+    align-self: center;
+    margin-bottom: 4px;
+  }
+  @keyframes subir {
+    from {
+      transform: translateY(100%);
+    }
+  }
   .temas {
     grid-template-columns: 1fr;
   }
