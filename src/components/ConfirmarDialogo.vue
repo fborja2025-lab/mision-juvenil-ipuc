@@ -1,16 +1,24 @@
 <script setup>
-import { ref, watch, nextTick } from 'vue'
+import { ref, watch, nextTick, computed } from 'vue'
+import { Trash2 } from '@lucide/vue'
 
 const props = defineProps({
   abierto: Boolean,
   titulo: { type: String, default: '' },
   mensaje: { type: String, default: '' },
   textoConfirmar: { type: String, default: 'Eliminar' },
+  textoCancelar: { type: String, default: 'Cancelar' },
+  textoCargando: { type: String, default: 'Eliminando…' },
+  // 'peligro' (rojo, eliminar) | 'aviso' (naranja, p. ej. cerrar sesión)
+  tono: { type: String, default: 'peligro' },
+  // componente de icono de lucide (por defecto, papelera)
+  icono: { type: [Object, Function], default: null },
   cargando: Boolean,
 })
 const emit = defineEmits(['confirmar', 'cancelar'])
 
 const botonCancelar = ref(null)
+const Icono = computed(() => props.icono || Trash2)
 
 watch(
   () => props.abierto,
@@ -25,25 +33,37 @@ watch(
 
 <template>
   <Teleport to="body">
-    <div
-      v-if="abierto"
-      class="cd-fondo"
-      @click.self="emit('cancelar')"
-      @keydown.esc="emit('cancelar')"
-    >
-      <div class="cd-modal" role="alertdialog" aria-modal="true" aria-labelledby="cd-titulo">
-        <h2 id="cd-titulo">{{ titulo }}</h2>
-        <p>{{ mensaje }}</p>
-        <div class="cd-acciones">
-          <button ref="botonCancelar" type="button" class="cd-cancelar" @click="emit('cancelar')">
-            Cancelar
-          </button>
-          <button type="button" class="cd-confirmar" :disabled="cargando" @click="emit('confirmar')">
-            {{ cargando ? 'Eliminando…' : textoConfirmar }}
-          </button>
+    <Transition name="cd">
+      <div
+        v-if="abierto"
+        class="cd-fondo"
+        @click.self="emit('cancelar')"
+        @keydown.esc="emit('cancelar')"
+      >
+        <div
+          class="cd-modal"
+          :class="`tono-${tono}`"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="cd-titulo"
+        >
+          <span class="cd-asa" aria-hidden="true"></span>
+          <span class="cd-icono" aria-hidden="true">
+            <component :is="Icono" :size="26" :stroke-width="2" />
+          </span>
+          <h2 id="cd-titulo">{{ titulo }}</h2>
+          <p>{{ mensaje }}</p>
+          <div class="cd-acciones">
+            <button ref="botonCancelar" type="button" class="cd-cancelar" @click="emit('cancelar')">
+              {{ textoCancelar }}
+            </button>
+            <button type="button" class="cd-confirmar" :disabled="cargando" @click="emit('confirmar')">
+              {{ cargando ? textoCargando : textoConfirmar }}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </Transition>
   </Teleport>
 </template>
 
@@ -64,6 +84,26 @@ watch(
   border-radius: 16px;
   background: #fff;
   box-shadow: 0 20px 50px rgba(11, 47, 107, 0.35);
+  text-align: center;
+}
+.cd-asa {
+  display: none;
+}
+.cd-icono {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+}
+.tono-peligro .cd-icono {
+  background: #fdecea;
+  color: #b42318;
+}
+.tono-aviso .cd-icono {
+  background: #fff3e6;
+  color: #f9730c;
 }
 .cd-modal h2 {
   margin: 0 0 8px;
@@ -105,6 +145,12 @@ watch(
 .cd-confirmar:hover:not(:disabled) {
   background: #d95f00;
 }
+.tono-peligro .cd-confirmar {
+  background: #d92d20;
+}
+.tono-peligro .cd-confirmar:hover:not(:disabled) {
+  background: #b42318;
+}
 .cd-confirmar:disabled {
   opacity: 0.6;
   cursor: wait;
@@ -115,5 +161,70 @@ watch(
 .cd-acciones button:focus-visible {
   outline: 3px solid #1d4e9d;
   outline-offset: 2px;
+}
+
+/* Transiciones (escritorio: fundido) */
+.cd-enter-active,
+.cd-leave-active {
+  transition: opacity 0.2s ease;
+}
+.cd-enter-active .cd-modal,
+.cd-leave-active .cd-modal {
+  transition: transform 0.25s ease;
+}
+.cd-enter-from,
+.cd-leave-to {
+  opacity: 0;
+}
+
+/* Celular: hoja inferior */
+@media (max-width: 640px) {
+  .cd-fondo {
+    align-items: end;
+    padding: 0;
+  }
+  .cd-modal {
+    position: relative;
+    max-width: none;
+    padding: 30px 22px calc(22px + env(safe-area-inset-bottom));
+    border-radius: 26px 26px 0 0;
+    box-shadow: 0 -10px 40px rgba(11, 47, 107, 0.25);
+  }
+  .cd-asa {
+    display: block;
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: #c9d6ec;
+    transform: translateX(-50%);
+  }
+  .cd-icono {
+    width: 60px;
+    height: 60px;
+  }
+  .cd-acciones {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+  .cd-acciones button {
+    width: 100%;
+    padding: 15px;
+  }
+  .cd-enter-from .cd-modal,
+  .cd-leave-to .cd-modal {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-enter-active,
+  .cd-leave-active,
+  .cd-enter-active .cd-modal,
+  .cd-leave-active .cd-modal {
+    transition: none;
+  }
 }
 </style>
