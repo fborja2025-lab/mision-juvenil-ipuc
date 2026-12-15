@@ -231,6 +231,16 @@ async function descargar(tema) {
       </button>
     </header>
 
+    <button
+      v-if="esAdmin && !seleccionado"
+      type="button"
+      class="fab"
+      aria-label="Registrar tema"
+      @click="abrirForm()"
+    >
+      <Plus :size="28" aria-hidden="true" />
+    </button>
+
     <div class="barra">
       <label class="buscador">
         <Search :size="18" aria-hidden="true" />
@@ -408,22 +418,24 @@ async function descargar(tema) {
   gap: 16px;
 }
 .icono {
-  width: 64px;
-  height: 64px;
+  width: 54px;
+  height: 54px;
+  flex: none;
   border-radius: 50%;
-  background: #e6edf9;
+  background: #e6eefb;
   color: #1d4e9d;
   display: grid;
   place-items: center;
 }
 h1 {
   margin: 0;
-  font-size: 36px;
+  font-size: 2rem;
+  line-height: 1.1;
   color: #0b2f6b;
 }
 .titulo-bloque p {
-  margin: 0;
-  color: #4f648c;
+  margin: 4px 0 0;
+  color: #4a5f86;
 }
 .btn-registrar {
   display: inline-flex;
@@ -444,6 +456,29 @@ h1 {
 }
 .btn-registrar:active {
   transform: scale(0.97);
+}
+.fab {
+  display: none;
+  position: fixed;
+  right: 20px;
+  bottom: 96px;
+  z-index: 40;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #1d4e9d;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(11, 47, 107, 0.35);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s;
+}
+.fab:hover {
+  background: #0b2f6b;
+}
+.fab:active {
+  transform: scale(0.93);
 }
 .barra {
   display: flex;
@@ -852,6 +887,20 @@ button:focus-visible,
   }
   .contenedor {
     padding: 20px 16px 40px;
+  }
+}
+@media (max-width: 600px) {
+  .contenedor {
+    padding-bottom: 120px;
+  }
+  h1 {
+    font-size: 1.6rem;
+  }
+  .btn-registrar {
+    display: none;
+  }
+  .fab {
+    display: grid;
   }
 }
 </style>
