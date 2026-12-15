@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import { Pencil, Trash2, X, Home, MapPin, UserCheck, BookOpen } from '@lucide/vue'
+import { useHojaDeslizable } from '../composables/useHojaDeslizable'
 
 // visita: { id, personaNombre, lugar, hechaPorNombre, temaTitulo, fecha }
 // Hoja que sube desde abajo con el detalle de una visita (solo se abre en el celular).
@@ -18,10 +19,14 @@ const MESES = [
 
 const botonCerrar = ref(null)
 
+// Arrastrar la barrita hacia abajo cierra la hoja
+const { estilo, iniciar, mover, terminar, reiniciar } = useHojaDeslizable(() => emit('cerrar'))
+
 watch(
   () => props.abierto,
   async (abierto) => {
     if (!abierto) return
+    reiniciar()
     await nextTick()
     botonCerrar.value?.focus()
   },
@@ -68,12 +73,20 @@ const iconoLugar = computed(() => (/casa/i.test(props.visita?.lugar ?? '') ? Hom
       <div
         v-if="abierto && visita"
         class="hoja"
+        :style="estilo"
         role="dialog"
         aria-modal="true"
         aria-labelledby="detalle-titulo"
         @keydown.esc="emit('cerrar')"
       >
-        <span class="barrita" aria-hidden="true"></span>
+        <span
+          class="barrita"
+          aria-hidden="true"
+          @pointerdown="iniciar"
+          @pointermove="mover"
+          @pointerup="terminar"
+          @pointercancel="terminar"
+        ></span>
 
         <header class="cabecera">
           <span class="avatar" aria-hidden="true">{{ iniciales }}</span>
@@ -137,14 +150,30 @@ const iconoLugar = computed(() => (/casa/i.test(props.visita?.lugar ?? '') ? Hom
   border-radius: 28px 28px 0 0;
   background: linear-gradient(170deg, #1d4e9d, #123f88);
   color: #fff;
+  transition: transform 0.2s ease;
 }
+/* Zona táctil amplia para arrastrar; la barrita es el ::after */
 .barrita {
   display: block;
+  position: relative;
+  height: 33px;
+  margin: -10px -20px 0;
+  cursor: grab;
+  touch-action: none;
+}
+.barrita:active {
+  cursor: grabbing;
+}
+.barrita::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  left: 50%;
   width: 44px;
   height: 5px;
-  margin: 0 auto 18px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.4);
+  transform: translateX(-50%);
 }
 
 .cabecera {

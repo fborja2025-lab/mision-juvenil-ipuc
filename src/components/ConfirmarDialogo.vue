@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch, nextTick, computed } from 'vue'
 import { Trash2 } from '@lucide/vue'
+import { useHojaDeslizable } from '../composables/useHojaDeslizable'
 
 const props = defineProps({
   abierto: Boolean,
@@ -20,10 +21,16 @@ const emit = defineEmits(['confirmar', 'cancelar'])
 const botonCancelar = ref(null)
 const Icono = computed(() => props.icono || Trash2)
 
+const { estilo, iniciar, mover, terminar, reiniciar } = useHojaDeslizable(
+  () => emit('cancelar'),
+  { deshabilitado: () => props.cargando },
+)
+
 watch(
   () => props.abierto,
   async (abierto) => {
     if (abierto) {
+      reiniciar()
       await nextTick()
       botonCancelar.value?.focus()
     }
@@ -43,11 +50,19 @@ watch(
         <div
           class="cd-modal"
           :class="`tono-${tono}`"
+          :style="estilo"
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="cd-titulo"
         >
-          <span class="cd-asa" aria-hidden="true"></span>
+          <span
+            class="cd-asa"
+            aria-hidden="true"
+            @pointerdown="iniciar"
+            @pointermove="mover"
+            @pointerup="terminar"
+            @pointercancel="terminar"
+          ></span>
           <span class="cd-icono" aria-hidden="true">
             <component :is="Icono" :size="26" :stroke-width="2" />
           </span>
@@ -86,6 +101,7 @@ watch(
   background: #fff;
   box-shadow: 0 20px 50px rgba(11, 47, 107, 0.35);
   text-align: center;
+  transition: transform 0.2s ease;
 }
 .cd-asa {
   display: none;
@@ -191,8 +207,22 @@ watch(
     border-radius: 26px 26px 0 0;
     box-shadow: 0 -10px 40px rgba(11, 47, 107, 0.25);
   }
+  /* Zona táctil amplia para arrastrar; la barrita es el ::after */
   .cd-asa {
     display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 30px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .cd-asa:active {
+    cursor: grabbing;
+  }
+  .cd-asa::after {
+    content: '';
     position: absolute;
     top: 10px;
     left: 50%;
@@ -231,6 +261,7 @@ watch(
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cd-modal,
   .cd-enter-active,
   .cd-leave-active,
   .cd-enter-active .cd-modal,

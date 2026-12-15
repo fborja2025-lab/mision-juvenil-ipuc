@@ -28,6 +28,7 @@ import {
 import { normalizarTexto } from '../utils/validaciones'
 import ConfirmarDialogo from '../components/ConfirmarDialogo.vue'
 import TemaPanel from '../components/TemaPanel.vue'
+import { useHojaDeslizable } from '../composables/useHojaDeslizable'
 
 const POR_PAGINA = 8
 
@@ -131,6 +132,19 @@ function abrirTema(tema) {
 function cerrar() {
   seleccionado.value = null
 }
+
+// Arrastrar la barrita hacia abajo cierra el panel de detalle (solo celular)
+const {
+  estilo: estiloHoja,
+  iniciar: iniciarHoja,
+  mover: moverHoja,
+  terminar: terminarHoja,
+  reiniciar: reiniciarHoja,
+} = useHojaDeslizable(cerrar, { retraso: 200 })
+
+watch(seleccionado, (tema) => {
+  if (tema) reiniciarHoja()
+})
 
 function abrirForm(tema = null) {
   editando.value = tema
@@ -322,8 +336,21 @@ async function descargar(tema) {
 
     <!-- Panel: ver tema -->
     <div v-if="seleccionado" class="fondo" @click.self="cerrar" @keydown.esc="cerrar">
-      <div class="panel" role="dialog" aria-modal="true" aria-label="Detalle del tema">
-        <span class="tirador" aria-hidden="true"></span>
+      <div
+        class="panel"
+        :style="estiloHoja"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Detalle del tema"
+      >
+        <span
+          class="tirador"
+          aria-hidden="true"
+          @pointerdown="iniciarHoja"
+          @pointermove="moverHoja"
+          @pointerup="terminarHoja"
+          @pointercancel="terminarHoja"
+        ></span>
         <div class="panel-cabeza">
           <span class="num num-naranja">{{ numero(seleccionado.numero) }}</span>
           <h2>{{ seleccionado.titulo }}</h2>
@@ -867,15 +894,31 @@ button:focus-visible,
     border-radius: 28px 28px 0 0;
     padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
     animation: subir 0.25s ease;
+    transition: transform 0.2s ease;
   }
+  /* Zona táctil amplia para arrastrar; la barrita es el ::after */
   .tirador {
     display: block;
+    position: relative;
+    align-self: stretch;
+    height: 28px;
+    margin: -12px -20px -8px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .tirador:active {
+    cursor: grabbing;
+  }
+  .tirador::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: 50%;
     width: 40px;
     height: 4px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.35);
-    align-self: center;
-    margin-bottom: 4px;
+    transform: translateX(-50%);
   }
   @keyframes subir {
     from {

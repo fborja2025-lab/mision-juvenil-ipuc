@@ -23,6 +23,7 @@ import { ESTADOS } from '../utils/estados'
 import { formatearFecha, hoyISO } from '../utils/fechas'
 import { PERIODOS, calcularStats, etiquetaPeriodo, etiquetaCorta } from '../utils/stats'
 import InformeStats from '../components/InformeStats.vue'
+import { useHojaDeslizable } from '../composables/useHojaDeslizable'
 
 const personas = ref([])
 const visitas = ref([])
@@ -33,6 +34,30 @@ const errorCarga = ref('')
 const periodo = ref('3m')
 const menuAbierto = ref(false)
 const verSinVisita = ref(false)
+
+// Arrastrar la barrita hacia abajo cierra las hojas inferiores (solo celular)
+const {
+  estilo: estiloSV,
+  iniciar: iniciarSV,
+  mover: moverSV,
+  terminar: terminarSV,
+  reiniciar: reiniciarSV,
+} = useHojaDeslizable(() => { verSinVisita.value = false }, { retraso: 200 })
+
+const {
+  estilo: estiloMenu,
+  iniciar: iniciarMenu,
+  mover: moverMenu,
+  terminar: terminarMenu,
+  reiniciar: reiniciarMenu,
+} = useHojaDeslizable(() => { menuAbierto.value = false })
+
+watch(verSinVisita, (abierto) => {
+  if (abierto) reiniciarSV()
+})
+watch(menuAbierto, (abierto) => {
+  if (abierto) reiniciarMenu()
+})
 const imprimiendo = ref(false)
 const generandoExcel = ref(false)
 const aviso = ref('')
@@ -184,7 +209,21 @@ async function descargarDatos() {
           <div v-if="menuAbierto" class="menu-velo" @click="menuAbierto = false"></div>
         </Transition>
         <Transition name="hoja">
-          <div v-if="menuAbierto" class="menu" role="menu" @keydown.esc="menuAbierto = false">
+          <div
+            v-if="menuAbierto"
+            class="menu"
+            :style="estiloMenu"
+            role="menu"
+            @keydown.esc="menuAbierto = false"
+          >
+            <span
+              class="menu-asa"
+              aria-hidden="true"
+              @pointerdown="iniciarMenu"
+              @pointermove="moverMenu"
+              @pointerup="terminarMenu"
+              @pointercancel="terminarMenu"
+            ></span>
             <p class="menu-titulo">Descargar informe</p>
             <button type="button" role="menuitem" class="op op-pdf" @click="descargarInforme">
               <span class="oi"><FileText :size="20" aria-hidden="true" /></span>
@@ -376,8 +415,21 @@ async function descargarDatos() {
 
     <!-- Personas sin visita -->
     <div v-if="verSinVisita" class="fondo" @click.self="verSinVisita = false" @keydown.esc="verSinVisita = false">
-      <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sv-titulo">
-        <span class="tirador" aria-hidden="true"></span>
+      <div
+        class="panel"
+        :style="estiloSV"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sv-titulo"
+      >
+        <span
+          class="tirador"
+          aria-hidden="true"
+          @pointerdown="iniciarSV"
+          @pointermove="moverSV"
+          @pointerup="terminarSV"
+          @pointercancel="terminarSV"
+        ></span>
         <div class="panel-cabeza">
           <div class="panel-titulos">
             <h2 id="sv-titulo">Sin visita hace más de 30 días</h2>
@@ -997,7 +1049,8 @@ h1 {
   font-size: 0.85rem;
   opacity: 0.8;
 }
-.tirador {
+.tirador,
+.menu-asa {
   display: none;
 }
 .cerrar-x {
@@ -1140,14 +1193,31 @@ button:focus-visible {
     padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
     border-radius: 26px 26px 0 0;
     animation: subir 0.25s ease;
+    transition: transform 0.2s ease;
   }
+  /* Zona táctil amplia para arrastrar; la barrita es el ::after */
   .tirador {
     display: block;
+    position: relative;
+    align-self: stretch;
+    height: 28px;
+    margin: -12px -16px -8px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .tirador:active {
+    cursor: grabbing;
+  }
+  .tirador::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: 50%;
     width: 40px;
     height: 4px;
-    margin: 0 auto 4px;
     border-radius: 999px;
     background: rgba(255, 255, 255, 0.35);
+    transform: translateX(-50%);
   }
   @keyframes subir {
     from {
@@ -1178,6 +1248,7 @@ button:focus-visible {
     position: fixed;
     inset: auto 0 0 0;
     z-index: 1200;
+    transition: transform 0.2s ease;
     width: auto;
     max-width: none;
     gap: 8px;
@@ -1186,7 +1257,21 @@ button:focus-visible {
     border-radius: 26px 26px 0 0;
     box-shadow: 0 -10px 40px rgba(11, 47, 107, 0.25);
   }
-  .menu::before {
+  /* Zona táctil amplia para arrastrar; la barrita es el ::after */
+  .menu-asa {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 30px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .menu-asa:active {
+    cursor: grabbing;
+  }
+  .menu-asa::after {
     content: '';
     position: absolute;
     top: 10px;
