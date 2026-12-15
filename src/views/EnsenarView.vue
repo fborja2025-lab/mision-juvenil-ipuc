@@ -17,7 +17,7 @@ import {
 } from '@lucide/vue'
 import { sesion, esAdmin } from '../services/sesion'
 import {
-  listarTemas,
+  listarTemas, 
   crearTema,
   actualizarTema,
   eliminarTema,
